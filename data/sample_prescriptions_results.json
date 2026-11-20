@@ -1,0 +1,203 @@
+{
+  "scenario1_heart_danger": {
+    "title_ar": "سيناريو 1 — مريض قلب: تداخل خطير (أحمر)",
+    "patient": {
+      "age": 65,
+      "name": "مريض قلب — 65 سنة",
+      "sex": "male"
+    },
+    "drugs": [
+      "Warfarin",
+      "Aspirin",
+      "Omeprazole"
+    ],
+    "expected_band": "أحمر",
+    "report": {
+      "normalized": [
+        {
+          "input": "Warfarin",
+          "generic_id": "warfarin",
+          "name_en": "Warfarin",
+          "name_ar": "وارفارين",
+          "source": "local",
+          "origin": "phase1_db"
+        },
+        {
+          "input": "Aspirin",
+          "generic_id": "aspirin",
+          "name_en": "Aspirin",
+          "name_ar": "أسبرين",
+          "source": "local",
+          "origin": "phase1_db"
+        },
+        {
+          "input": "Omeprazole",
+          "generic_id": "omeprazole",
+          "name_en": "Omeprazole",
+          "name_ar": "أوميبرازول",
+          "source": "local",
+          "origin": "phase1_db"
+        }
+      ],
+      "unknown": [],
+      "interactions": [
+        {
+          "drug_a": "warfarin",
+          "drug_b": "aspirin",
+          "drug_a_ar": "وارفارين",
+          "drug_b_ar": "أسبرين",
+          "severity": "High",
+          "severity_ar": "خطير",
+          "mechanism_ar": "الأسبرين يمنع تجمع الصفائح الدموية ويهيج جدار المعدة، والوارفارين يمنع التجلط؛ معًا يتضاعف خطر النزيف.",
+          "effect_ar": "نزيف من المعدة أو اللثة أو الأنف أو البول، وقد يكون النزيف الداخلي مهددًا للحياة.",
+          "advice_ar": "لا تجمعهما إلا بأمر الطبيب مع مراقبة INR؛ راجع الطبيب فورًا عند أي نزيف أو كدمات غير مفسرة.",
+          "source": "local_db"
+        },
+        {
+          "drug_a": "warfarin",
+          "drug_b": "omeprazole",
+          "drug_a_ar": "وارفارين",
+          "drug_b_ar": "أوميبرازول",
+          "severity": "Moderate",
+          "severity_ar": "متوسط",
+          "mechanism_ar": "الأوميبرازول يبطئ تكسير الوارفارين في الكبد، فيرتفع مستواه في الدم ويزداد مفعوله المميع.",
+          "effect_ar": "ارتفاع INR وزيادة خطر النزيف (نزيف اللثة والأنف والكدمات).",
+          "advice_ar": "راقب INR مع طبيبك عند بدء الأوميبرازول أو إيقافه، ولا تغير الجرعة من نفسك.",
+          "source": "known_critical"
+        }
+      ],
+      "duplicates": [],
+      "warnings": [],
+      "risk_score": 50,
+      "risk_band": "أحمر",
+      "summary_ar": "فحصت 3 أدوية. وجدت 1 تداخلًا خطيرًا. وجدت 1 تداخلًا متوسطًا يحتاج مراقبة. النتيجة العامة: خطر — راجع الطبيب فورًا ولا تغير أي دواء من نفسك.",
+      "disclaimer": "هذا التقرير للتوعية فقط وليس تشخيصًا طبيًا — راجع طبيبك أو الصيدلي قبل تغيير أي دواء."
+    }
+  },
+  "scenario2_hidden_duplicate": {
+    "title_ar": "سيناريو 2 — تكرار دوائي خفي: بنادول + أدول + بروفين",
+    "patient": {
+      "age": 40,
+      "name": "مريض — 40 سنة",
+      "sex": "male"
+    },
+    "drugs": [
+      "بنادول",
+      "أدول",
+      "بروفين"
+    ],
+    "expected_band": "أصفر",
+    "report": {
+      "normalized": [
+        {
+          "input": "بنادول",
+          "generic_id": "paracetamol",
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "source": "local",
+          "origin": "phase1_db"
+        },
+        {
+          "input": "أدول",
+          "generic_id": "paracetamol",
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "source": "local",
+          "origin": "phase1_db"
+        },
+        {
+          "input": "بروفين",
+          "generic_id": "ibuprofen",
+          "name_en": "Ibuprofen",
+          "name_ar": "إيبوبروفين",
+          "source": "local",
+          "origin": "phase1_db"
+        }
+      ],
+      "unknown": [],
+      "interactions": [],
+      "duplicates": [
+        {
+          "generic_id": "paracetamol",
+          "ingredient_en": "Paracetamol",
+          "ingredient_ar": "باراسيتامول",
+          "inputs": [
+            "بنادول",
+            "أدول"
+          ],
+          "severity": "High",
+          "message_ar": "تحذير: تكرار لنفس المادة الفعالة (Paracetamol) — خطر جرعة زائدة!",
+          "advice_ar": "لا تأخذ الدواءين معًا؛ اختر واحدًا فقط بالجرعة التي وصفها الطبيب، واسأل الصيدلي قبل إضافة أي مسكن آخر."
+        }
+      ],
+      "warnings": [],
+      "risk_score": 30,
+      "risk_band": "أصفر",
+      "summary_ar": "فحصت 3 أدوية. يوجد تكرار لنفس المادة الفعالة: باراسيتامول. النتيجة العامة: تحتاج متابعة مع الطبيب أو الصيدلي.",
+      "disclaimer": "هذا التقرير للتوعية فقط وليس تشخيصًا طبيًا — راجع طبيبك أو الصيدلي قبل تغيير أي دواء."
+    }
+  },
+  "scenario3_safe_diabetes": {
+    "title_ar": "سيناريو 3 — آمن مع بطاقة جرعات كاملة (أخضر)",
+    "patient": {
+      "age": 58,
+      "name": "أم أحمد — 58 سنة",
+      "sex": "female"
+    },
+    "drugs": [
+      "Glucophage",
+      "Vitamin D",
+      "Iron"
+    ],
+    "expected_band": "أخضر",
+    "report": {
+      "normalized": [
+        {
+          "input": "Glucophage",
+          "generic_id": "metformin",
+          "name_en": "Metformin",
+          "name_ar": "ميتفورمين",
+          "source": "local",
+          "origin": "phase1_db"
+        },
+        {
+          "input": "Vitamin D",
+          "generic_id": "vitamin_d",
+          "name_en": "Vitamin D (Cholecalciferol)",
+          "name_ar": "فيتامين د (كوليكالسيفيرول)",
+          "source": "local",
+          "origin": "extension"
+        },
+        {
+          "input": "Iron",
+          "generic_id": "iron",
+          "name_en": "Iron (Ferrous Sulfate)",
+          "name_ar": "حديد (كبريتات الحديدوز)",
+          "source": "local",
+          "origin": "extension"
+        }
+      ],
+      "unknown": [],
+      "interactions": [],
+      "duplicates": [],
+      "warnings": [
+        {
+          "type": "food",
+          "title_ar": "افصل الحديد عن الشاي والقهوة والكالسيوم",
+          "detail_ar": "الشاي والقهوة والكالسيوم تمنع امتصاص الحديد؛ خذ الحديد قبل الأكل بساعة أو بعده بساعتين، وبعيدًا عن الشاي والقهوة بساعتين على الأقل.",
+          "drugs": [
+            "iron"
+          ]
+        }
+      ],
+      "risk_score": 10,
+      "risk_band": "أخضر",
+      "summary_ar": "فحصت 3 أدوية. يوجد 1 تنبيه غذائي/عضوي. النتيجة العامة: آمنة — لا تداخلات خطيرة.",
+      "disclaimer": "هذا التقرير للتوعية فقط وليس تشخيصًا طبيًا — راجع طبيبك أو الصيدلي قبل تغيير أي دواء."
+    },
+    "dosage_card": {
+      "pdf_path": "/home/hatch/workspace/goals/shiraa-2026-hackathon-participation/shiraa_project/shifa_ai/data/sample3_dosage_card.pdf",
+      "whatsapp_summary_text": "💊 بطاقة جرعات أم أحمد — 58 سنة — شِفاء AI\n\n☀️ الصباح (قبل / بعد الفطور):\n• ميتفورمين 500 ملغ — بعد الأكل\n• فيتامين د (كوليكالسيفيرول) 1000 وحدة — مع الفطور\n\n🌆 المساء (بعد العشاء):\n• ميتفورمين 500 ملغ — بعد الأكل\n• حديد (كبريتات الحديدوز) حبة واحدة — بعيدًا عن الشاي بساعتين\n\n⚠️ تنبيهات مهمة:\n• افصل الحديد عن الشاي والقهوة والكالسيوم: الشاي والقهوة والكالسيوم تمنع امتصاص الحديد؛ خذ الحديد قبل الأكل بساعة أو بعده بساعتين، وبعيدًا عن الشاي والقهوة بساعتين على الأقل.\n\n📌 هذا التذكير للتوعية فقط وليس بديلًا عن الطبيب."
+    }
+  }
+}

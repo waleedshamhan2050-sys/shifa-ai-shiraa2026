@@ -1,0 +1,738 @@
+{
+  "metadata": {
+    "project": "شِفاء AI",
+    "version": "1.0",
+    "phase": 1,
+    "drug_count": 40,
+    "interaction_count": 35,
+    "updated": "2026-11-20",
+    "disclaimer_ar": "هذه البيانات مرجعية تعليمية وليست بديلًا عن استشارة الطبيب أو الصيدلي؛ أخبر طبيبك دائمًا بكل الأدوية التي تأخذها"
+  },
+  "drugs": [
+    {
+      "id": "paracetamol",
+      "name_en": "Paracetamol",
+      "name_ar": "باراسيتامول",
+      "brand_names": [
+        "Panadol",
+        "Adol",
+        "Fevadol",
+        "Paramol"
+      ],
+      "category_ar": "مسكن وخافض حرارة",
+      "notes_ar": "آمن بالجرعات المعتادة؛ تجاوز الجرعة يضر الكبد."
+    },
+    {
+      "id": "ibuprofen",
+      "name_en": "Ibuprofen",
+      "name_ar": "إيبوبروفين",
+      "brand_names": [
+        "Brufen",
+        "Advil",
+        "Nurofen"
+      ],
+      "category_ar": "مضاد التهاب غير ستيرويدي (NSAID)",
+      "notes_ar": "يؤخذ بعد الأكل لتقليل تهيج المعدة."
+    },
+    {
+      "id": "aspirin",
+      "name_en": "Aspirin",
+      "name_ar": "أسبرين",
+      "brand_names": [
+        "Aspirin",
+        "Aspocid",
+        "Jusprin"
+      ],
+      "category_ar": "مضاد صفيحات ومسكن",
+      "notes_ar": "جرعة القلب الصغيرة تمنع الجلطات؛ يزيد خطر النزيف."
+    },
+    {
+      "id": "warfarin",
+      "name_en": "Warfarin",
+      "name_ar": "وارفارين",
+      "brand_names": [
+        "Warfarin",
+        "Marevan",
+        "Coumadin"
+      ],
+      "category_ar": "مضاد تخثر (مميع دم)",
+      "notes_ar": "يحتاج تحليل INR دوريًا؛ انتبه للتداخلات الغذائية والدوائية."
+    },
+    {
+      "id": "clopidogrel",
+      "name_en": "Clopidogrel",
+      "name_ar": "كلوبيدوغريل",
+      "brand_names": [
+        "Plavix",
+        "Clopid"
+      ],
+      "category_ar": "مضاد صفيحات",
+      "notes_ar": "يمنع تجلط الدم بعد الدعامات؛ لا توقفه دون استشارة الطبيب."
+    },
+    {
+      "id": "amoxicillin_clavulanate",
+      "name_en": "Amoxicillin-Clavulanate",
+      "name_ar": "أموكسيسيلين مع حمض الكلافولانيك",
+      "brand_names": [
+        "Augmentin",
+        "Amoclan",
+        "Curam"
+      ],
+      "category_ar": "مضاد حيوي",
+      "notes_ar": "يؤخذ مع الطعام؛ قد يسبب إسهالًا."
+    },
+    {
+      "id": "metformin",
+      "name_en": "Metformin",
+      "name_ar": "ميتفورمين",
+      "brand_names": [
+        "Glucophage",
+        "Metfor",
+        "Glumet"
+      ],
+      "category_ar": "خافض سكر الدم",
+      "notes_ar": "الخط الأول لعلاج السكري النوع الثاني؛ يؤخذ مع الطعام."
+    },
+    {
+      "id": "bisoprolol",
+      "name_en": "Bisoprolol",
+      "name_ar": "بيسوبرولول",
+      "brand_names": [
+        "Concor",
+        "Bisolol"
+      ],
+      "category_ar": "حاصر بيتا (للضغط والقلب)",
+      "notes_ar": "للضغط وفشل القلب؛ لا توقفه فجأة."
+    },
+    {
+      "id": "atorvastatin",
+      "name_en": "Atorvastatin",
+      "name_ar": "أتورفاستاتين",
+      "brand_names": [
+        "Lipitor",
+        "Atorva"
+      ],
+      "category_ar": "خافض كوليسترول (ستاتين)",
+      "notes_ar": "يؤخذ مساءً؛ راقب آلام العضلات."
+    },
+    {
+      "id": "esomeprazole",
+      "name_en": "Esomeprazole",
+      "name_ar": "إيسوميبرازول",
+      "brand_names": [
+        "Nexium",
+        "Esoz"
+      ],
+      "category_ar": "مثبط مضخة البروتون (للحموضة)",
+      "notes_ar": "للحموضة والارتجاع؛ يؤخذ قبل الأكل بنصف ساعة."
+    },
+    {
+      "id": "omeprazole",
+      "name_en": "Omeprazole",
+      "name_ar": "أوميبرازول",
+      "brand_names": [
+        "Losec",
+        "Omiz",
+        "Prilosec"
+      ],
+      "category_ar": "مثبط مضخة البروتون (للحموضة)",
+      "notes_ar": "للحموضة؛ قد يقلل امتصاص بعض الأدوية."
+    },
+    {
+      "id": "amoxicillin",
+      "name_en": "Amoxicillin",
+      "name_ar": "أموكسيسيلين",
+      "brand_names": [
+        "Amoxil",
+        "Amoxin"
+      ],
+      "category_ar": "مضاد حيوي",
+      "notes_ar": "لالتهابات الجهاز التنفسي والأسنان."
+    },
+    {
+      "id": "azithromycin",
+      "name_en": "Azithromycin",
+      "name_ar": "أزيثرومايسين",
+      "brand_names": [
+        "Zithromax",
+        "Azithral"
+      ],
+      "category_ar": "مضاد حيوي (ماكروليد)",
+      "notes_ar": "جرعة قصيرة 3–5 أيام؛ قد يؤثر على نظم القلب."
+    },
+    {
+      "id": "ciprofloxacin",
+      "name_en": "Ciprofloxacin",
+      "name_ar": "سيبروفلوكساسين",
+      "brand_names": [
+        "Cipro",
+        "Ciprobay"
+      ],
+      "category_ar": "مضاد حيوي (فلوروكينولون)",
+      "notes_ar": "لالتهابات البول؛ تجنب الشمس واشرب ماءً كثيرًا."
+    },
+    {
+      "id": "diclofenac",
+      "name_en": "Diclofenac",
+      "name_ar": "ديكلوفيناك",
+      "brand_names": [
+        "Voltaren",
+        "Cataflam",
+        "Olfen"
+      ],
+      "category_ar": "مضاد التهاب غير ستيرويدي (NSAID)",
+      "notes_ar": "مسكن قوي؛ يهيج المعدة ويرفع الضغط."
+    },
+    {
+      "id": "celecoxib",
+      "name_en": "Celecoxib",
+      "name_ar": "سيليكوكسيب",
+      "brand_names": [
+        "Celebrex"
+      ],
+      "category_ar": "مضاد التهاب انتقائي (COX-2)",
+      "notes_ar": "ألطف على المعدة؛ احذر مرضى القلب."
+    },
+    {
+      "id": "lisinopril",
+      "name_en": "Lisinopril",
+      "name_ar": "ليزينوبريل",
+      "brand_names": [
+        "Zestril",
+        "Prinivil"
+      ],
+      "category_ar": "مثبط ACE (للضغط)",
+      "notes_ar": "للضغط والقلب؛ قد يسبب سعالًا جافًا."
+    },
+    {
+      "id": "losartan",
+      "name_en": "Losartan",
+      "name_ar": "لوسارتان",
+      "brand_names": [
+        "Cozaar",
+        "Lozar"
+      ],
+      "category_ar": "حاصر مستقبلات أنجيوتنسين (للضغط)",
+      "notes_ar": "للضغط؛ بديل جيد لمن يسبب لهم مثبط ACE سعالًا."
+    },
+    {
+      "id": "amlodipine",
+      "name_en": "Amlodipine",
+      "name_ar": "أملوديبين",
+      "brand_names": [
+        "Norvasc",
+        "Amlop"
+      ],
+      "category_ar": "حاصر قنوات الكالسيوم (للضغط)",
+      "notes_ar": "للضغط؛ قد يسبب تورم الكاحلين."
+    },
+    {
+      "id": "hydrochlorothiazide",
+      "name_en": "Hydrochlorothiazide",
+      "name_ar": "هيدروكلوروثيازيد",
+      "brand_names": [
+        "Esidrex",
+        "Hydrodiuril"
+      ],
+      "category_ar": "مدر للبول (للضغط)",
+      "notes_ar": "يخفض الضغط؛ قد يخفض البوتاسيوم."
+    },
+    {
+      "id": "furosemide",
+      "name_en": "Furosemide",
+      "name_ar": "فوروسيميد",
+      "brand_names": [
+        "Lasix",
+        "Furantril"
+      ],
+      "category_ar": "مدر للبول",
+      "notes_ar": "مدر قوي؛ راقب البوتاسيوم والضغط."
+    },
+    {
+      "id": "spironolactone",
+      "name_en": "Spironolactone",
+      "name_ar": "سبيرونولاكتون",
+      "brand_names": [
+        "Aldactone"
+      ],
+      "category_ar": "مدر حافظ للبوتاسيوم",
+      "notes_ar": "يرفع البوتاسيوم؛ يُستخدم مع أدوية القلب."
+    },
+    {
+      "id": "insulin_glargine",
+      "name_en": "Insulin Glargine",
+      "name_ar": "أنسولين غلارجين",
+      "brand_names": [
+        "Lantus",
+        "Basaglar"
+      ],
+      "category_ar": "أنسولين طويل المفعول",
+      "notes_ar": "حقنة يومية واحدة للسكري؛ لا تخلطه مع أنسولين آخر."
+    },
+    {
+      "id": "glibenclamide",
+      "name_en": "Glibenclamide",
+      "name_ar": "غليبينكلاميد",
+      "brand_names": [
+        "Daonil",
+        "Glibil"
+      ],
+      "category_ar": "خافض سكر (سلفونيل يوريا)",
+      "notes_ar": "قد يسبب هبوط السكر؛ يؤخذ مع الوجبة."
+    },
+    {
+      "id": "sitagliptin",
+      "name_en": "Sitagliptin",
+      "name_ar": "سيتاجليبتين",
+      "brand_names": [
+        "Januvia"
+      ],
+      "category_ar": "خافض سكر (DPP-4)",
+      "notes_ar": "للسكري النوع الثاني؛ جرعة يومية واحدة."
+    },
+    {
+      "id": "levothyroxine",
+      "name_en": "Levothyroxine",
+      "name_ar": "ليفوثيروكسين",
+      "brand_names": [
+        "Eltroxin",
+        "Euthyrox",
+        "Thyroxine"
+      ],
+      "category_ar": "هرمون الغدة الدرقية",
+      "notes_ar": "يؤخذ على معدة فارغة صباحًا قبل الأكل بـ30 دقيقة."
+    },
+    {
+      "id": "prednisolone",
+      "name_en": "Prednisolone",
+      "name_ar": "بريدنيزولون",
+      "brand_names": [
+        "Prednisolone",
+        "Solupred"
+      ],
+      "category_ar": "كورتيكوستيرويد",
+      "notes_ar": "مضاد التهاب قوي؛ لا توقفه فجأة بعد استخدام طويل."
+    },
+    {
+      "id": "dexamethasone",
+      "name_en": "Dexamethasone",
+      "name_ar": "ديكساميثازون",
+      "brand_names": [
+        "Decadron",
+        "Dexona"
+      ],
+      "category_ar": "كورتيكوستيرويد",
+      "notes_ar": "مضاد التهاب قوي وطويل المفعول."
+    },
+    {
+      "id": "salbutamol",
+      "name_en": "Salbutamol",
+      "name_ar": "سالبوتامول",
+      "brand_names": [
+        "Ventolin",
+        "Asthalin"
+      ],
+      "category_ar": "موسع قصبات (للبخاخ)",
+      "notes_ar": "بخاخ الإنقاذ للربو؛ يفتح الشعب الهوائية بسرعة."
+    },
+    {
+      "id": "cetirizine",
+      "name_en": "Cetirizine",
+      "name_ar": "سيتريزين",
+      "brand_names": [
+        "Zyrtec",
+        "Cetrizin"
+      ],
+      "category_ar": "مضاد هيستامين (للحساسية)",
+      "notes_ar": "للحساسية؛ قد يسبب نعاسًا خفيفًا."
+    },
+    {
+      "id": "loratadine",
+      "name_en": "Loratadine",
+      "name_ar": "لوراتادين",
+      "brand_names": [
+        "Claritin",
+        "Lorin"
+      ],
+      "category_ar": "مضاد هيستامين (للحساسية)",
+      "notes_ar": "للحساسية؛ لا يسبب نعاسًا عادةً."
+    },
+    {
+      "id": "famotidine",
+      "name_en": "Famotidine",
+      "name_ar": "فاموتيدين",
+      "brand_names": [
+        "Pepcid",
+        "Famotidine"
+      ],
+      "category_ar": "حاصر H2 (للحموضة)",
+      "notes_ar": "للحموضة والارتجاع؛ ألطف من مثبطات المضخة."
+    },
+    {
+      "id": "metronidazole",
+      "name_en": "Metronidazole",
+      "name_ar": "ميترونيدازول",
+      "brand_names": [
+        "Flagyl"
+      ],
+      "category_ar": "مضاد للطفيليات والبكتيريا اللاهوائية",
+      "notes_ar": "لا تشرب الكحول معه؛ طعمه معدني."
+    },
+    {
+      "id": "fluconazole",
+      "name_en": "Fluconazole",
+      "name_ar": "فلوكونازول",
+      "brand_names": [
+        "Diflucan",
+        "Flucazole"
+      ],
+      "category_ar": "مضاد فطريات",
+      "notes_ar": "للفطريات؛ يتداخل مع أدوية كثيرة."
+    },
+    {
+      "id": "simvastatin",
+      "name_en": "Simvastatin",
+      "name_ar": "سيمفاستاتين",
+      "brand_names": [
+        "Zocor",
+        "Simvador"
+      ],
+      "category_ar": "خافض كوليسترول (ستاتين)",
+      "notes_ar": "يؤخذ مساءً؛ انتبه لآلام العضلات."
+    },
+    {
+      "id": "rosuvastatin",
+      "name_en": "Rosuvastatin",
+      "name_ar": "روسوفاستاتين",
+      "brand_names": [
+        "Crestor",
+        "Rosuvast"
+      ],
+      "category_ar": "خافض كوليسترول (ستاتين)",
+      "notes_ar": "فعال بجرعات صغيرة؛ راقب العضلات والكبد."
+    },
+    {
+      "id": "rivaroxaban",
+      "name_en": "Rivaroxaban",
+      "name_ar": "ريفاروكسابان",
+      "brand_names": [
+        "Xarelto"
+      ],
+      "category_ar": "مضاد تخثر فموي",
+      "notes_ar": "مميع دم حديث؛ يؤخذ مع الطعام."
+    },
+    {
+      "id": "apixaban",
+      "name_en": "Apixaban",
+      "name_ar": "أبيكسابان",
+      "brand_names": [
+        "Eliquis"
+      ],
+      "category_ar": "مضاد تخثر فموي",
+      "notes_ar": "مميع دم؛ جرعتان يوميًا بانتظام."
+    },
+    {
+      "id": "tramadol",
+      "name_en": "Tramadol",
+      "name_ar": "ترامادول",
+      "brand_names": [
+        "Tramal",
+        "Ultram"
+      ],
+      "category_ar": "مسكن أفيوني",
+      "notes_ar": "مسكن قوي؛ قد يسبب إدمانًا ونعاسًا."
+    },
+    {
+      "id": "diazepam",
+      "name_en": "Diazepam",
+      "name_ar": "ديازيبام",
+      "brand_names": [
+        "Valium"
+      ],
+      "category_ar": "مهدئ ومرخي عضلات",
+      "notes_ar": "للقلق والتشنجات؛ يسبب النعاس والإدمان."
+    }
+  ],
+  "interactions": [
+    {
+      "drug_a": "warfarin",
+      "drug_b": "aspirin",
+      "severity": "High",
+      "mechanism_ar": "الأسبرين يمنع تجمع الصفائح الدموية ويهيج جدار المعدة، والوارفارين يمنع التجلط؛ معًا يتضاعف خطر النزيف.",
+      "effect_ar": "نزيف من المعدة أو اللثة أو الأنف أو البول، وقد يكون النزيف الداخلي مهددًا للحياة.",
+      "advice_ar": "لا تجمعهما إلا بأمر الطبيب مع مراقبة INR؛ راجع الطبيب فورًا عند أي نزيف أو كدمات غير مفسرة."
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "ibuprofen",
+      "severity": "High",
+      "mechanism_ar": "الإيبوبروفين يمنع الصفائح ويهيج المعدة، والوارفارين يمنع التجلط؛ الخطر مضاعف.",
+      "effect_ar": "نزيف في المعدة والأمعاء، وقد يظهر كبراز أسود أو قيء دموي.",
+      "advice_ar": "تجنب الجمع؛ استخدم الباراسيتامول كبديل بعد استشارة الطبيب."
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "diclofenac",
+      "severity": "High",
+      "mechanism_ar": "الديكلوفيناك يمنع الصفائح ويهيج المعدة، والوارفارين يمنع التجلط.",
+      "effect_ar": "نزيف هضمي حاد وارتفاع INR؛ خطر النزيف الداخلي.",
+      "advice_ar": "تجنب الجمع تمامًا؛ راجع الطبيب لبديل آمن لتسكين الألم."
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "ciprofloxacin",
+      "severity": "High",
+      "mechanism_ar": "السيبروفلوكساسين يثبط إنزيمات الكبد المسؤولة عن تكسير الوارفارين، فيرتفع مستواه في الدم.",
+      "effect_ar": "ارتفاع حاد في INR ونزيف غير متوقع حتى دون تغيير جرعة الوارفارين.",
+      "advice_ar": "أخبر الطبيب فورًا؛ يحتاج INR لمراقبة مكثفة وتعديل جرعة الوارفارين."
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "metronidazole",
+      "severity": "High",
+      "mechanism_ar": "الميترونيدازول يثبط إنزيم CYP2C9 في الكبد فيرفع مستوى الوارفارين.",
+      "effect_ar": "ارتفاع INR ونزيف؛ قد يحدث خلال أيام من بدء الميترونيدازول.",
+      "advice_ar": "راقب INR عن قرب أثناء العلاج وبعده؛ قد يحتاج الطبيب لتخفيض جرعة الوارفارين."
+    },
+    {
+      "drug_a": "warfarin",
+      "drug_b": "fluconazole",
+      "severity": "High",
+      "mechanism_ar": "الفلوكونازول يثبط إنزيم CYP2C9 فيرفع مستوى الوارفارين بشدة.",
+      "effect_ar": "ارتفاع كبير في INR ونزيف خطير.",
+      "advice_ar": "تجنب الجمع إن أمكن؛ إن اضطررت فمراقبة INR إلزامية وتخفيض جرعة الوارفارين متوقع."
+    },
+    {
+      "drug_a": "tramadol",
+      "drug_b": "cetirizine",
+      "severity": "Moderate",
+      "mechanism_ar": "كلاهما يسبب النعاس وتثبيط الجهاز العصبي المركزي؛ التأثير تراكمي.",
+      "effect_ar": "نعاس شديد وضعف تركيز ودوخة؛ يزيد خطر الحوادث والسقوط.",
+      "advice_ar": "تجنب القيادة وتشغيل الآلات؛ أخبر الطبيب إن زاد النعاس."
+    },
+    {
+      "drug_a": "rivaroxaban",
+      "drug_b": "aspirin",
+      "severity": "High",
+      "mechanism_ar": "الريفاروكسابان يمنع التجلط والأسبرين يمنع الصفائح؛ معًا يرتفع خطر النزيف بشدة.",
+      "effect_ar": "نزيف هضمي أو دماغي؛ قد يكون مهددًا للحياة.",
+      "advice_ar": "لا تجمعهما إلا بأمر الطبيب وبجرعات محددة؛ راقب أي علامة نزيف."
+    },
+    {
+      "drug_a": "rivaroxaban",
+      "drug_b": "ibuprofen",
+      "severity": "High",
+      "mechanism_ar": "الإيبوبروفين يمنع الصفائح ويهيج المعدة، والريفاروكسابان يمنع التجلط.",
+      "effect_ar": "نزيف في المعدة والأمعاء وكدمات شديدة.",
+      "advice_ar": "تجنب الجمع؛ الباراسيتامول بديل أأمن بعد استشارة الطبيب."
+    },
+    {
+      "drug_a": "apixaban",
+      "drug_b": "aspirin",
+      "severity": "Moderate",
+      "mechanism_ar": "الأبيكسابان يمنع التجلط والأسبرين يمنع الصفائح؛ يزيدان خطر النزيف معًا.",
+      "effect_ar": "نزيف من اللثة أو الأنف أو المعدة، وكدمات أكبر من المعتاد.",
+      "advice_ar": "الجمع مقبول أحيانًا بأمر الطبيب؛ راقب النزيف وأخبر طبيبك فورًا."
+    },
+    {
+      "drug_a": "clopidogrel",
+      "drug_b": "aspirin",
+      "severity": "Moderate",
+      "mechanism_ar": "كلاهما مضاد صفيحات بآليتين مختلفتين؛ معًا يمنعان التجلط بقوة أكبر.",
+      "effect_ar": "زيادة خطر النزيف والكدمات؛ يُستخدم الجمع عمدًا بعد الدعامات لكن بإشراف طبي.",
+      "advice_ar": "لا تبدأ أو توقف الجمع من نفسك؛ أخبر طبيبك عن أي نزيف."
+    },
+    {
+      "drug_a": "clopidogrel",
+      "drug_b": "ibuprofen",
+      "severity": "Moderate",
+      "mechanism_ar": "الإيبوبروفين يمنع الصفائح ويهيج المعدة فوق تأثير الكلوبيدوغريل.",
+      "effect_ar": "نزيف هضمي وكدمات؛ يزيد خطر قرحة المعدة.",
+      "advice_ar": "تجنب الإيبوبروفين مع الكلوبيدوغريل؛ الباراسيتامول بديل أأمن."
+    },
+    {
+      "drug_a": "aspirin",
+      "drug_b": "ibuprofen",
+      "severity": "Moderate",
+      "mechanism_ar": "الإيبوبروفين يحجب تأثير الأسبرين الوقائي على القلب ويضيف تهيجًا للمعدة.",
+      "effect_ar": "نزيف معدي، وضعف حماية الأسبرين للقلب عند تناولهما معًا بانتظام.",
+      "advice_ar": "إن كنت تأخذ أسبرين للقلب، خذ الإيبوبروفين بعد 8 ساعات على الأقل من الأسبرين أو استشر الطبيب."
+    },
+    {
+      "drug_a": "ibuprofen",
+      "drug_b": "diclofenac",
+      "severity": "Moderate",
+      "mechanism_ar": "دواءان من نفس العائلة (NSAID)؛ التأثير المهيج للمعدة والكلى مضاعف دون فائدة إضافية.",
+      "effect_ar": "قرحة ونزيف معدي، وضرر للكلى وارتفاع الضغط.",
+      "advice_ar": "لا تجمع مسكنين من عائلة NSAID؛ اختر واحدًا فقط بالجرعة المناسبة."
+    },
+    {
+      "drug_a": "aspirin",
+      "drug_b": "prednisolone",
+      "severity": "High",
+      "mechanism_ar": "الكورتيزون يضعف بطانة المعدة والأسبرين يهيجها ويمنع الصفائح؛ الخطر مضاعف.",
+      "effect_ar": "قرحة ونزيف معدي حاد.",
+      "advice_ar": "الجمع يحتاج حماية للمعدة (مثبط مضخة بروتون) وبأمر الطبيب؛ راجع فورًا عند ألم معدة أو براز أسود."
+    },
+    {
+      "drug_a": "aspirin",
+      "drug_b": "dexamethasone",
+      "severity": "High",
+      "mechanism_ar": "الديكساميثازون يضعف بطانة المعدة والأسبرين يهيجها ويمنع الصفائح.",
+      "effect_ar": "قرحة ونزيف معدي حاد.",
+      "advice_ar": "تجنب الجمع دون حماية معدة وبإشراف طبي؛ راجع فورًا عند أي نزيف."
+    },
+    {
+      "drug_a": "ibuprofen",
+      "drug_b": "prednisolone",
+      "severity": "Moderate",
+      "mechanism_ar": "الكورتيزون يضعف بطانة المعدة والإيبوبروفين يهيجها.",
+      "effect_ar": "قرحة ونزيف معدي؛ يزيد الخطر مع الاستخدام الطويل.",
+      "advice_ar": "خذ الإيبوبروفين بعد الأكل، وأخبر طبيبك إن كنت على كورتيزون لفترة طويلة."
+    },
+    {
+      "drug_a": "ciprofloxacin",
+      "drug_b": "prednisolone",
+      "severity": "Moderate",
+      "mechanism_ar": "الفلوروكينولونات تضعف الأوتار والكورتيزون يزيد هذا الضعف.",
+      "effect_ar": "تمزق وتر أخيل خاصة؛ ألم مفاجئ في الكاحل أو الكتف أثناء العلاج.",
+      "advice_ar": "تجنب المجهود العنيف أثناء العلاج؛ توقف وراجع الطبيب فورًا عند ألم في الوتر."
+    },
+    {
+      "drug_a": "ciprofloxacin",
+      "drug_b": "dexamethasone",
+      "severity": "Moderate",
+      "mechanism_ar": "الفلوروكينولونات تضعف الأوتار والكورتيزون يزيد هذا الضعف.",
+      "effect_ar": "تمزق الأوتار خاصة وتر أخيل؛ قد يحدث حتى بعد انتهاء العلاج.",
+      "advice_ar": "تجنب الرياضة العنيفة أثناء العلاج؛ راجع الطبيب فورًا عند ألم وتر مفاجئ."
+    },
+    {
+      "drug_a": "lisinopril",
+      "drug_b": "spironolactone",
+      "severity": "High",
+      "mechanism_ar": "كلاهما يرفع البوتاسيوم في الدم؛ معًا قد يرتفع البوتاسيوم لمستوى خطير.",
+      "effect_ar": "ارتفاع البوتاسيوم يسبب اضطراب ضربات القلب وقد يتوقف القلب فجأة.",
+      "advice_ar": "الجمع يستخدم أحيانًا بإشراف طبي مع تحليل بوتاسيوم دوري؛ لا تأخذ مكملات بوتاسيوم معهما."
+    },
+    {
+      "drug_a": "losartan",
+      "drug_b": "spironolactone",
+      "severity": "High",
+      "mechanism_ar": "كلاهما يرفع البوتاسيوم؛ معًا قد يصل البوتاسيوم لمستوى خطير.",
+      "effect_ar": "اضطراب ضربات القلب؛ قد يكون مهددًا للحياة.",
+      "advice_ar": "راقب البوتاسيوم بتحليل دوري؛ تجنب بدائل الملح الغنية بالبوتاسيوم."
+    },
+    {
+      "drug_a": "lisinopril",
+      "drug_b": "losartan",
+      "severity": "Moderate",
+      "mechanism_ar": "دواءان يعطلان نفس نظام ضغط الدم (RAAS)؛ التأثير مضاعف دون فائدة مثبتة.",
+      "effect_ar": "هبوط ضغط شديد وارتفاع بوتاسيوم وضرر للكلى.",
+      "advice_ar": "الجمع غير مستحسن عادة؛ الطبيب وحده يقرره في حالات خاصة مع مراقبة."
+    },
+    {
+      "drug_a": "lisinopril",
+      "drug_b": "ibuprofen",
+      "severity": "Moderate",
+      "mechanism_ar": "الإيبوبروفين يقلل فعالية دواء الضغط ويضيق شرايين الكلى.",
+      "effect_ar": "ارتفاع الضغط وضعف وظيفة الكلى؛ خاصة مع كبار السن والجفاف.",
+      "advice_ar": "تجنب الإيبوبروفين المستمر مع دواء الضغط؛ اشرب ماءً كافيًا وراقب الضغط."
+    },
+    {
+      "drug_a": "furosemide",
+      "drug_b": "ibuprofen",
+      "severity": "Moderate",
+      "mechanism_ar": "الإيبوبروفين يضعف تأثير المدر ويضيق شرايين الكلى.",
+      "effect_ar": "احتباس سوائل وارتفاع ضغط وضعف كلوي؛ قد يفشل المدر في إزالة السوائل.",
+      "advice_ar": "تجنب الإيبوبروفين مع الفوروسيميد؛ أخبر طبيبك إن زاد التورم أو ضيق النفس."
+    },
+    {
+      "drug_a": "hydrochlorothiazide",
+      "drug_b": "diclofenac",
+      "severity": "Moderate",
+      "mechanism_ar": "الديكلوفيناك يقلل فعالية المدر ويضر الكلى.",
+      "effect_ar": "ارتفاع الضغط واحتباس سوائل وضعف كلوي.",
+      "advice_ar": "تجنب الديكلوفيناك المستمر مع مدرات الضغط؛ راقب الضغط والوزن."
+    },
+    {
+      "drug_a": "glibenclamide",
+      "drug_b": "fluconazole",
+      "severity": "High",
+      "mechanism_ar": "الفلوكونازول يثبط إنزيم CYP2C9 فيرفع مستوى الغليبينكلاميد بشدة.",
+      "effect_ar": "هبوط سكر شديد وطويل؛ قد يسبب إغماءً خاصة مع كبار السن.",
+      "advice_ar": "راقب السكر بكثرة أثناء العلاج؛ قد يحتاج الطبيب لتخفيض جرعة دواء السكري."
+    },
+    {
+      "drug_a": "glibenclamide",
+      "drug_b": "ciprofloxacin",
+      "severity": "Moderate",
+      "mechanism_ar": "السيبروفلوكساسين يخل بتوازن السكر ويرفع مستوى دواء السكري.",
+      "effect_ar": "هبوط أو ارتفاع في السكر؛ قد يكون شديدًا عند كبار السن.",
+      "advice_ar": "راقب السكر أكثر من المعتاد أثناء العلاج بالسيبروفلوكساسين."
+    },
+    {
+      "drug_a": "metformin",
+      "drug_b": "ciprofloxacin",
+      "severity": "Moderate",
+      "mechanism_ar": "السيبروفلوكساسين يخل بتوازن السكر وقد يضعف وظيفة الكلى.",
+      "effect_ar": "اضطراب السكر (هبوط أو ارتفاع)؛ ونادرًا حماض لاكتيكي عند ضعف الكلى.",
+      "advice_ar": "راقب السكر والكلى أثناء العلاج؛ أخبر طبيبك عن أي تعب أو ضيق نفس."
+    },
+    {
+      "drug_a": "simvastatin",
+      "drug_b": "fluconazole",
+      "severity": "High",
+      "mechanism_ar": "الفلوكونازول يثبط إنزيم CYP3A4 فيرفع مستوى السيمفاستاتين بشدة.",
+      "effect_ar": "تلف عضلي حاد (انحلال عضلي) وقد يصل للفشل الكلوي.",
+      "advice_ar": "أوقف السيمفاستاتين أثناء العلاج بالفلوكونازول بأمر الطبيب؛ راجع فورًا عند ألم عضلي شديد أو بول داكن."
+    },
+    {
+      "drug_a": "atorvastatin",
+      "drug_b": "fluconazole",
+      "severity": "Moderate",
+      "mechanism_ar": "الفلوكونازول يثبط إنزيم CYP3A4 فيرفع مستوى الأتورفاستاتين.",
+      "effect_ar": "آلام عضلية وضعف؛ ونادرًا تلف عضلي.",
+      "advice_ar": "راقب آلام العضلات أثناء العلاج؛ أخبر طبيبك فورًا عند ألم شديد أو بول داكن."
+    },
+    {
+      "drug_a": "simvastatin",
+      "drug_b": "azithromycin",
+      "severity": "Moderate",
+      "mechanism_ar": "الأزيثرومايسين يرفع مستوى السيمفاستاتين في الدم.",
+      "effect_ar": "آلام عضلية وضعف؛ ونادرًا تلف عضلي.",
+      "advice_ar": "راقب العضلات أثناء العلاج؛ أخبر طبيبك عند أي ألم عضلي جديد."
+    },
+    {
+      "drug_a": "levothyroxine",
+      "drug_b": "omeprazole",
+      "severity": "Moderate",
+      "mechanism_ar": "الأوميبرازول يرفع حموضة المعدة فيقل امتصاص الليفوثيروكسين.",
+      "effect_ar": "انخفاض فعالية هرمون الغدة الدرقية؛ يعود الخمول والتعب رغم الالتزام بالدواء.",
+      "advice_ar": "افصل بينهما 4 ساعات على الأقل؛ أعد تحليل TSH بعد بدء الأوميبرازول."
+    },
+    {
+      "drug_a": "azithromycin",
+      "drug_b": "ciprofloxacin",
+      "severity": "Moderate",
+      "mechanism_ar": "كلاهما يطيل فترة QT في كهرباء القلب؛ معًا يزداد الخطر.",
+      "effect_ar": "اضطراب نظم القلب الخطير (تورساد)؛ خاصة مع نقص البوتاسيوم أو أمراض القلب.",
+      "advice_ar": "تجنب الجمع إن أمكن؛ أخبر طبيبك عن أي خفقان أو دوخة أو إغماء."
+    },
+    {
+      "drug_a": "tramadol",
+      "drug_b": "diazepam",
+      "severity": "High",
+      "mechanism_ar": "كلاهما يثبط الجهاز العصبي المركزي؛ معًا يضاعفان التثبيط.",
+      "effect_ar": "نعاس عميق وبطء تنفس وقد يتوقف التنفس؛ خطر الإدمان والجرعة الزائدة.",
+      "advice_ar": "لا تجمعهما أبدًا إلا بأمر طبيب وبأقل جرعة؛ اطلب مساعدة طارئة عند بطء التنفس."
+    },
+    {
+      "drug_a": "bisoprolol",
+      "drug_b": "salbutamol",
+      "severity": "Moderate",
+      "mechanism_ar": "حاصر بيتا يعاكس تأثير موسع القصبات في الرئة.",
+      "effect_ar": "ضعف فعالية بخاخ الربو؛ قد تزداد نوبات ضيق النفس.",
+      "advice_ar": "أخبر طبيب الربو عن حاصر بيتا؛ قد يختار بديلًا للضغط لا يؤثر على الرئة."
+    }
+  ]
+}

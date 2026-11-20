@@ -1,0 +1,18 @@
+{
+  "patient": {
+    "name": "محمد علي",
+    "sex": "male",
+    "age": 52
+  },
+  "tests": {
+    "hba1c": 8.2,
+    "fasting_glucose": 168,
+    "cholesterol_total": 235,
+    "ldl": 148,
+    "hdl": 35,
+    "triglycerides": 260,
+    "creatinine": 1.0,
+    "alt": 32
+  },
+  "notes_ar": "عينة تجريبية للعرض: مريض سكري ودهون يحتاج متابعة."
+}

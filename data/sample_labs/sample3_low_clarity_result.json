@@ -1,0 +1,109 @@
+{
+  "patient": {
+    "sex": "female",
+    "sex_note_ar": null
+  },
+  "results": [],
+  "flagged": [
+    {
+      "test_id": "hemoglobin",
+      "name_en": "Hemoglobin",
+      "name_ar": "الهيموغلوبين",
+      "value": 13.2,
+      "unit": "g/dL",
+      "status": "NEEDS_VERIFICATION",
+      "issue": "low_confidence",
+      "suggested_value": null,
+      "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر",
+      "confidence": 0.45
+    },
+    {
+      "test_id": "ferritin",
+      "name_en": "Ferritin",
+      "name_ar": "الفيريتين (مخزون الحديد)",
+      "value": 22.0,
+      "unit": "ng/mL",
+      "status": "NEEDS_VERIFICATION",
+      "issue": "low_confidence",
+      "suggested_value": null,
+      "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر",
+      "confidence": 0.62
+    },
+    {
+      "test_id": "vitamin_d",
+      "name_en": "Vitamin D (25-OH)",
+      "name_ar": "فيتامين د",
+      "value": 25.0,
+      "unit": "ng/mL",
+      "status": "NEEDS_VERIFICATION",
+      "issue": "low_confidence",
+      "suggested_value": null,
+      "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر",
+      "confidence": 0.55
+    },
+    {
+      "test_id": "wbc",
+      "name_en": "White Blood Cells",
+      "name_ar": "كريات الدم البيضاء",
+      "value": 7.1,
+      "unit": "10^3/µL",
+      "status": "NEEDS_VERIFICATION",
+      "issue": "low_confidence",
+      "suggested_value": null,
+      "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر",
+      "confidence": 0.7
+    }
+  ],
+  "unmatched": [],
+  "summary": {
+    "overall_status": "NEEDS_VERIFICATION",
+    "counts": {
+      "أخضر": 0,
+      "أصفر": 0,
+      "أحمر": 0
+    },
+    "alerts": [],
+    "text_ar": "تم استخراج 4 قراءات لكنها غير واضحة بما يكفي لتفسيرها. الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر"
+  },
+  "gate": {
+    "allowed": false,
+    "status": "NEEDS_VERIFICATION",
+    "reason_ar": "4 قراءة غير واضحة (ثقة أقل من 80%) — لم يتم تخمينها. الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر",
+    "flagged_items": [
+      {
+        "test_id": "hemoglobin",
+        "name_ar": "الهيموغلوبين",
+        "value": 13.2,
+        "confidence": 0.45,
+        "issue": "low_confidence",
+        "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر"
+      },
+      {
+        "test_id": "ferritin",
+        "name_ar": "الفيريتين (مخزون الحديد)",
+        "value": 22.0,
+        "confidence": 0.62,
+        "issue": "low_confidence",
+        "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر"
+      },
+      {
+        "test_id": "vitamin_d",
+        "name_ar": "فيتامين د",
+        "value": 25.0,
+        "confidence": 0.55,
+        "issue": "low_confidence",
+        "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر"
+      },
+      {
+        "test_id": "wbc",
+        "name_ar": "كريات الدم البيضاء",
+        "value": 7.1,
+        "confidence": 0.7,
+        "issue": "low_confidence",
+        "message_ar": "الخط أو الصورة غير واضحة بما يكفي — يرجى تصوير علبة الدواء المطبوعة أو تأكيد القيمة مع الصيدلي/المختبر"
+      }
+    ],
+    "disclaimer": "هذا التقرير للتوعية فقط وليس تشخيصًا طبيًا — راجع طبيبك لاتخاذ أي قرار علاجي."
+  },
+  "disclaimer": "هذا التقرير للتوعية فقط وليس تشخيصًا طبيًا — راجع طبيبك لاتخاذ أي قرار علاجي."
+}

@@ -1,0 +1,733 @@
+{
+  "metadata": {
+    "project": "شِفاء AI",
+    "version": "1.0",
+    "phase": 1,
+    "count": 30,
+    "updated": "2026-11-20",
+    "disclaimer_ar": "هذه النطاقات مرجعية تعليمية للبالغين وقد تختلف بين المختبرات؛ الأداة للتوعية وليست بديلًا عن الطبيب"
+  },
+  "tests": [
+    {
+      "id": "hemoglobin",
+      "name_en": "Hemoglobin",
+      "abbreviations": [
+        "Hb",
+        "HGB"
+      ],
+      "name_ar": "الهيموغلوبين",
+      "unit": "g/dL",
+      "normal_range": {
+        "male": {
+          "low": 13.5,
+          "high": 17.5
+        },
+        "female": {
+          "low": 12.0,
+          "high": 15.5
+        }
+      },
+      "high_ar": "ارتفاع الهيموغلوبين قد يدل على الجفاف أو التدخين أو مشاكل في الرئة أو زيادة إنتاج الدم، ويزيد لزوجة الدم وخطر الجلطات.",
+      "low_ar": "انخفاض الهيموغلوبين يعني فقر الدم (الأنيميا)؛ قد يكون بسبب نقص الحديد أو فقدان الدم أو مرض مزمن، ويسبب التعب والدوخة وضيق النفس.",
+      "critical_low": 7.0,
+      "critical_high": 20.0
+    },
+    {
+      "id": "wbc",
+      "name_en": "White Blood Cells",
+      "abbreviations": [
+        "WBC",
+        "TLC",
+        "Leukocytes"
+      ],
+      "name_ar": "كريات الدم البيضاء",
+      "unit": "10^3/µL",
+      "normal_range": {
+        "male": {
+          "low": 4.0,
+          "high": 11.0
+        },
+        "female": {
+          "low": 4.0,
+          "high": 11.0
+        }
+      },
+      "high_ar": "ارتفاع كريات الدم البيضاء غالبًا يدل على عدوى أو التهاب في الجسم، وأحيانًا على التوتر أو أدوية معينة.",
+      "low_ar": "انخفاض كريات الدم البيضاء يضعف المناعة ويزيد خطر العدوى؛ قد يكون بسبب عدوى فيروسية أو أدوية أو مشاكل في نخاع العظم.",
+      "critical_low": 2.0,
+      "critical_high": 30.0
+    },
+    {
+      "id": "platelets",
+      "name_en": "Platelets",
+      "abbreviations": [
+        "PLT",
+        "Platelets"
+      ],
+      "name_ar": "الصفائح الدموية",
+      "unit": "10^3/µL",
+      "normal_range": {
+        "male": {
+          "low": 150,
+          "high": 450
+        },
+        "female": {
+          "low": 150,
+          "high": 450
+        }
+      },
+      "high_ar": "ارتفاع الصفائح قد يدل على التهاب أو نقص حديد أو مشكلة في نخاع العظم، ويزيد خطر الجلطات.",
+      "low_ar": "انخفاض الصفائح يزيد خطر النزيف والكدمات؛ قد يكون بسبب عدوى أو أدوية أو مشكلة مناعية أو في نخاع العظم.",
+      "critical_low": 50,
+      "critical_high": 1000
+    },
+    {
+      "id": "rbc",
+      "name_en": "Red Blood Cells",
+      "abbreviations": [
+        "RBC"
+      ],
+      "name_ar": "كريات الدم الحمراء",
+      "unit": "10^6/µL",
+      "normal_range": {
+        "male": {
+          "low": 4.5,
+          "high": 5.9
+        },
+        "female": {
+          "low": 4.0,
+          "high": 5.2
+        }
+      },
+      "high_ar": "ارتفاع كريات الدم الحمراء قد يدل على الجفاف أو التدخين أو أمراض الرئة أو زيادة إنتاج الدم.",
+      "low_ar": "انخفاض كريات الدم الحمراء يعني فقر الدم؛ يسبب التعب والشحوب والدوخة، وغالبًا يرتبط بنقص الحديد أو فيتامين ب12.",
+      "critical_low": 2.5,
+      "critical_high": 7.0
+    },
+    {
+      "id": "hba1c",
+      "name_en": "HbA1c (Glycated Hemoglobin)",
+      "abbreviations": [
+        "HbA1c",
+        "A1c",
+        "Glycated Hemoglobin"
+      ],
+      "name_ar": "الهيموغلوبين السكري (السكر التراكمي)",
+      "unit": "%",
+      "normal_range": {
+        "male": {
+          "low": 4.0,
+          "high": 5.6
+        },
+        "female": {
+          "low": 4.0,
+          "high": 5.6
+        }
+      },
+      "high_ar": "ارتفاع السكر التراكمي يعني أن معدل السكر مرتفع منذ شهرين أو ثلاثة؛ 5.7–6.4 ما قبل السكري، و6.5 فأعلى يدل على السكري.",
+      "low_ar": "انخفاض السكر التراكمي نادرًا ما يكون مشكلة بحد ذاته، لكنه قد يحدث مع نوبات هبوط سكر متكررة أو فقر دم.",
+      "critical_low": 3.5,
+      "critical_high": 14.0
+    },
+    {
+      "id": "fasting_glucose",
+      "name_en": "Fasting Glucose",
+      "abbreviations": [
+        "FBS",
+        "FPG",
+        "Fasting Blood Sugar"
+      ],
+      "name_ar": "سكر الدم الصائم",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 70,
+          "high": 99
+        },
+        "female": {
+          "low": 70,
+          "high": 99
+        }
+      },
+      "high_ar": "ارتفاع سكر الصائم قد يدل على ما قبل السكري (100–125) أو السكري (126 فأعلى)، خاصة إن تكرر في أكثر من تحليل.",
+      "low_ar": "انخفاض سكر الصائم يسبب الرجفة والتعرق والدوخة والارتباك؛ قد يكون بسبب جرعة دواء زائدة أو الصيام الطويل أو مرض في الكبد.",
+      "critical_low": 50,
+      "critical_high": 400
+    },
+    {
+      "id": "alt",
+      "name_en": "ALT (Alanine Aminotransferase)",
+      "abbreviations": [
+        "ALT",
+        "SGPT"
+      ],
+      "name_ar": "إنزيم الكبد ALT",
+      "unit": "U/L",
+      "normal_range": {
+        "male": {
+          "low": 7,
+          "high": 55
+        },
+        "female": {
+          "low": 7,
+          "high": 45
+        }
+      },
+      "high_ar": "ارتفاع ALT يدل على تأثر خلايا الكبد؛ قد يكون بسبب دهون الكبد أو التهاب فيروسي أو أدوية أو كحول.",
+      "low_ar": "انخفاض ALT عادة لا يدل على مشكلة، وقيمه المنخفضة طبيعية في الغالب.",
+      "critical_low": 5,
+      "critical_high": 500
+    },
+    {
+      "id": "ast",
+      "name_en": "AST (Aspartate Aminotransferase)",
+      "abbreviations": [
+        "AST",
+        "SGOT"
+      ],
+      "name_ar": "إنزيم الكبد AST",
+      "unit": "U/L",
+      "normal_range": {
+        "male": {
+          "low": 8,
+          "high": 48
+        },
+        "female": {
+          "low": 8,
+          "high": 43
+        }
+      },
+      "high_ar": "ارتفاع AST يدل على تأثر الكبد أو العضلات أو القلب؛ يُقرأ مع ALT وباقي تحاليل الكبد.",
+      "low_ar": "انخفاض AST عادة لا يدل على مشكلة، وقيمه المنخفضة طبيعية في الغالب.",
+      "critical_low": 5,
+      "critical_high": 500
+    },
+    {
+      "id": "bilirubin_total",
+      "name_en": "Bilirubin (Total)",
+      "abbreviations": [
+        "Bilirubin",
+        "T.Bil",
+        "TBIL"
+      ],
+      "name_ar": "البيليروبين الكلي",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 0.1,
+          "high": 1.2
+        },
+        "female": {
+          "low": 0.1,
+          "high": 1.2
+        }
+      },
+      "high_ar": "ارتفاع البيليروبين قد يسبب اصفرار العينين والجلد (اليرقان)؛ قد يكون بسبب مشكلة في الكبد أو انسداد القنوات الصفراوية أو تكسر الدم.",
+      "low_ar": "انخفاض البيليروبين عادة لا يدل على مشكلة سريرية.",
+      "critical_low": 0.05,
+      "critical_high": 10.0
+    },
+    {
+      "id": "creatinine",
+      "name_en": "Creatinine",
+      "abbreviations": [
+        "Creat",
+        "Cr"
+      ],
+      "name_ar": "الكرياتينين",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 0.7,
+          "high": 1.3
+        },
+        "female": {
+          "low": 0.6,
+          "high": 1.1
+        }
+      },
+      "high_ar": "ارتفاع الكرياتينين يدل على ضعف في وظيفة الكلى؛ قد يكون بسبب الجفاف أو أدوية أو مرض كلوي مزمن.",
+      "low_ar": "انخفاض الكرياتينين غالبًا طبيعي مع قلة الكتلة العضلية أو الحمل، ونادرًا ما يدل على مشكلة.",
+      "critical_low": 0.3,
+      "critical_high": 5.0
+    },
+    {
+      "id": "urea",
+      "name_en": "Urea",
+      "abbreviations": [
+        "Urea",
+        "BUN"
+      ],
+      "name_ar": "اليوريا",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 15,
+          "high": 45
+        },
+        "female": {
+          "low": 15,
+          "high": 45
+        }
+      },
+      "high_ar": "ارتفاع اليوريا قد يدل على ضعف الكلى أو الجفاف أو زيادة البروتين في الغذاء أو نزيف داخلي.",
+      "low_ar": "انخفاض اليوريا غالبًا بسبب قلة البروتين أو الحمل أو مشكلة في الكبد، وعادة ليس مقلقًا وحده.",
+      "critical_low": 5,
+      "critical_high": 150
+    },
+    {
+      "id": "uric_acid",
+      "name_en": "Uric Acid",
+      "abbreviations": [
+        "Uric Acid",
+        "UA"
+      ],
+      "name_ar": "حمض اليوريك",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 3.4,
+          "high": 7.0
+        },
+        "female": {
+          "low": 2.4,
+          "high": 6.0
+        }
+      },
+      "high_ar": "ارتفاع حمض اليوريك يسبب النقرس (ألم وتورم المفاصل خاصة إصبع القدم الكبير) وحصوات الكلى.",
+      "low_ar": "انخفاض حمض اليوريك نادرًا ما يدل على مشكلة، وقد يحدث مع بعض الأدوية.",
+      "critical_low": 1.5,
+      "critical_high": 12.0
+    },
+    {
+      "id": "cholesterol_total",
+      "name_en": "Cholesterol (Total)",
+      "abbreviations": [
+        "Chol",
+        "TC"
+      ],
+      "name_ar": "الكوليسترول الكلي",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 125,
+          "high": 200
+        },
+        "female": {
+          "low": 125,
+          "high": 200
+        }
+      },
+      "high_ar": "ارتفاع الكوليسترول الكلي يزيد خطر تصلب الشرايين وأمراض القلب؛ يتحسن بتقليل الدهون المشبعة والرياضة وأحيانًا الدواء.",
+      "low_ar": "انخفاض الكوليسترول الشديد نادر، وقد يحدث مع سوء التغذية أو أمراض الكبد أو فرط نشاط الغدة الدرقية.",
+      "critical_low": 100,
+      "critical_high": 300
+    },
+    {
+      "id": "ldl",
+      "name_en": "LDL Cholesterol",
+      "abbreviations": [
+        "LDL",
+        "LDL-C"
+      ],
+      "name_ar": "الكوليسترول الضار LDL",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 50,
+          "high": 100
+        },
+        "female": {
+          "low": 50,
+          "high": 100
+        }
+      },
+      "high_ar": "ارتفاع الكوليسترول الضار هو العامل الأهم في تصلب الشرايين والجلطات؛ المستهدف أقل من 100، وأقل من 70 لمرضى القلب.",
+      "low_ar": "انخفاض الكوليسترول الضار جيد لصحة القلب عادة، ولا يقلق إلا إذا كان منخفضًا جدًا مع سوء تغذية.",
+      "critical_low": 20,
+      "critical_high": 190
+    },
+    {
+      "id": "hdl",
+      "name_en": "HDL Cholesterol",
+      "abbreviations": [
+        "HDL",
+        "HDL-C"
+      ],
+      "name_ar": "الكوليسترول النافع HDL",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 40,
+          "high": 60
+        },
+        "female": {
+          "low": 50,
+          "high": 60
+        }
+      },
+      "high_ar": "ارتفاع الكوليسترول النافع أمر جيد عادة لأنه ينظف الشرايين من الكوليسترول الضار.",
+      "low_ar": "انخفاض الكوليسترول النافع يزيد خطر أمراض القلب؛ يتحسن بالرياضة وإنقاص الوزن والإقلاع عن التدخين.",
+      "critical_low": 20,
+      "critical_high": 100
+    },
+    {
+      "id": "triglycerides",
+      "name_en": "Triglycerides",
+      "abbreviations": [
+        "TG",
+        "Trig"
+      ],
+      "name_ar": "الدهون الثلاثية",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 50,
+          "high": 150
+        },
+        "female": {
+          "low": 50,
+          "high": 150
+        }
+      },
+      "high_ar": "ارتفاع الدهون الثلاثية يرتبط بالسكري والسمنة والكحول؛ القيم العالية جدًا قد تسبب التهاب البنكرياس.",
+      "low_ar": "انخفاض الدهون الثلاثية عادة لا يدل على مشكلة.",
+      "critical_low": 30,
+      "critical_high": 500
+    },
+    {
+      "id": "tsh",
+      "name_en": "TSH (Thyroid Stimulating Hormone)",
+      "abbreviations": [
+        "TSH"
+      ],
+      "name_ar": "الهرمون المنبه للغدة الدرقية TSH",
+      "unit": "mIU/L",
+      "normal_range": {
+        "male": {
+          "low": 0.4,
+          "high": 4.0
+        },
+        "female": {
+          "low": 0.4,
+          "high": 4.0
+        }
+      },
+      "high_ar": "ارتفاع TSH مع انخفاض T4 يدل على قصور الغدة الدرقية (خمول): تعب وزيادة وزن وبرد وحساسية للبرد.",
+      "low_ar": "انخفاض TSH مع ارتفاع T4 يدل على فرط نشاط الغدة الدرقية: خفقان ونقص وزن وتوتر ورجفة.",
+      "critical_low": 0.1,
+      "critical_high": 10.0
+    },
+    {
+      "id": "t3_total",
+      "name_en": "T3 (Total Triiodothyronine)",
+      "abbreviations": [
+        "T3",
+        "Total T3"
+      ],
+      "name_ar": "هرمون الغدة الدرقية T3",
+      "unit": "ng/dL",
+      "normal_range": {
+        "male": {
+          "low": 80,
+          "high": 200
+        },
+        "female": {
+          "low": 80,
+          "high": 200
+        }
+      },
+      "high_ar": "ارتفاع T3 يدل على فرط نشاط الغدة الدرقية: خفقان وتعرق ونقص وزن وقلق.",
+      "low_ar": "انخفاض T3 قد يحدث مع قصور الغدة الدرقية أو مرض حاد أو سوء تغذية.",
+      "critical_low": 40,
+      "critical_high": 400
+    },
+    {
+      "id": "t4_total",
+      "name_en": "T4 (Total Thyroxine)",
+      "abbreviations": [
+        "T4",
+        "Total T4"
+      ],
+      "name_ar": "هرمون الغدة الدرقية T4",
+      "unit": "µg/dL",
+      "normal_range": {
+        "male": {
+          "low": 5.0,
+          "high": 12.0
+        },
+        "female": {
+          "low": 5.0,
+          "high": 12.0
+        }
+      },
+      "high_ar": "ارتفاع T4 يدل على فرط نشاط الغدة الدرقية: خفقان ونقص وزن وتوتر وعدم تحمل الحر.",
+      "low_ar": "انخفاض T4 يدل على قصور الغدة الدرقية: تعب وزيادة وزن وإمساك وبطء.",
+      "critical_low": 2.0,
+      "critical_high": 20.0
+    },
+    {
+      "id": "vitamin_d",
+      "name_en": "Vitamin D (25-OH)",
+      "abbreviations": [
+        "Vit D",
+        "25(OH)D",
+        "25-OH Vitamin D"
+      ],
+      "name_ar": "فيتامين د",
+      "unit": "ng/mL",
+      "normal_range": {
+        "male": {
+          "low": 30,
+          "high": 100
+        },
+        "female": {
+          "low": 30,
+          "high": 100
+        }
+      },
+      "high_ar": "ارتفاع فيتامين د غالبًا بسبب جرعات مكملات زائدة؛ قد يرفع الكالسيوم ويسبب غثيانًا وحصوات كلى.",
+      "low_ar": "انخفاض فيتامين د شائع جدًا؛ يضعف العظام والمناعة ويسبب آلام العظام والتعب، ويُعالج بالمكملات والشمس.",
+      "critical_low": 10,
+      "critical_high": 150
+    },
+    {
+      "id": "vitamin_b12",
+      "name_en": "Vitamin B12",
+      "abbreviations": [
+        "B12",
+        "Cobalamin"
+      ],
+      "name_ar": "فيتامين ب12",
+      "unit": "pg/mL",
+      "normal_range": {
+        "male": {
+          "low": 200,
+          "high": 900
+        },
+        "female": {
+          "low": 200,
+          "high": 900
+        }
+      },
+      "high_ar": "ارتفاع فيتامين ب12 غالبًا بسبب المكملات ولا يقلق عادة، لكن القيم العالية جدًا تستدعي مراجعة الطبيب.",
+      "low_ar": "انخفاض فيتامين ب12 يسبب فقر الدم وتنميل الأطراف وضعف الذاكرة؛ شائع مع أدوية المعدة والنظام النباتي.",
+      "critical_low": 100,
+      "critical_high": 1500
+    },
+    {
+      "id": "ferritin",
+      "name_en": "Ferritin",
+      "abbreviations": [
+        "Ferritin"
+      ],
+      "name_ar": "الفيريتين (مخزون الحديد)",
+      "unit": "ng/mL",
+      "normal_range": {
+        "male": {
+          "low": 30,
+          "high": 400
+        },
+        "female": {
+          "low": 15,
+          "high": 150
+        }
+      },
+      "high_ar": "ارتفاع الفيريتين قد يدل على زيادة مخزون الحديد أو التهاب أو مرض في الكبد.",
+      "low_ar": "انخفاض الفيريتين هو أدق علامة على نقص الحديد؛ يعني أن مخزون الحديد نفد حتى لو كان الهيموغلوبين طبيعيًا بعد.",
+      "critical_low": 5,
+      "critical_high": 1000
+    },
+    {
+      "id": "iron_serum",
+      "name_en": "Iron (Serum)",
+      "abbreviations": [
+        "Iron",
+        "Fe",
+        "Serum Iron"
+      ],
+      "name_ar": "الحديد في الدم",
+      "unit": "µg/dL",
+      "normal_range": {
+        "male": {
+          "low": 65,
+          "high": 175
+        },
+        "female": {
+          "low": 50,
+          "high": 170
+        }
+      },
+      "high_ar": "ارتفاع الحديد قد يدل على زيادة امتصاص الحديد أو نقل دم متكرر؛ يُقرأ مع الفيريتين.",
+      "low_ar": "انخفاض الحديد مع انخفاض الفيريتين يؤكد نقص الحديد، وأشهر أسبابه سوء التغذية أو فقدان الدم.",
+      "critical_low": 20,
+      "critical_high": 350
+    },
+    {
+      "id": "esr",
+      "name_en": "ESR (Erythrocyte Sedimentation Rate)",
+      "abbreviations": [
+        "ESR"
+      ],
+      "name_ar": "سرعة ترسيب كريات الدم الحمراء",
+      "unit": "mm/hr",
+      "normal_range": {
+        "male": {
+          "low": 1,
+          "high": 15
+        },
+        "female": {
+          "low": 1,
+          "high": 20
+        }
+      },
+      "high_ar": "ارتفاع سرعة الترسيب يدل على وجود التهاب أو عدوى أو مرض مناعي في الجسم، لكنه غير محدد لمكان الالتهاب.",
+      "low_ar": "انخفاض سرعة الترسيب طبيعي عادة ولا يدل على مشكلة.",
+      "critical_low": 0,
+      "critical_high": 100
+    },
+    {
+      "id": "crp",
+      "name_en": "CRP (C-Reactive Protein)",
+      "abbreviations": [
+        "CRP"
+      ],
+      "name_ar": "بروتين سي التفاعلي",
+      "unit": "mg/L",
+      "normal_range": {
+        "male": {
+          "low": 0.5,
+          "high": 5.0
+        },
+        "female": {
+          "low": 0.5,
+          "high": 5.0
+        }
+      },
+      "high_ar": "ارتفاع CRP يدل على التهاب حاد أو عدوى بكتيرية؛ كلما ارتفع أكثر كان الالتهاب أشد، ويُستخدم لمتابعة الاستجابة للعلاج.",
+      "low_ar": "انخفاض CRP أمر جيد ويعني عدم وجود التهاب نشط.",
+      "critical_low": 0.1,
+      "critical_high": 100
+    },
+    {
+      "id": "sodium",
+      "name_en": "Sodium",
+      "abbreviations": [
+        "Na",
+        "Na+"
+      ],
+      "name_ar": "الصوديوم",
+      "unit": "mmol/L",
+      "normal_range": {
+        "male": {
+          "low": 135,
+          "high": 145
+        },
+        "female": {
+          "low": 135,
+          "high": 145
+        }
+      },
+      "high_ar": "ارتفاع الصوديوم غالبًا بسبب الجفاف أو قلة شرب الماء؛ يسبب عطشًا شديدًا وارتباكًا.",
+      "low_ar": "انخفاض الصوديوم قد يسبب غثيانًا وصداعًا وارتباكًا وتشنجات؛ قد يكون بسبب أدوية مدرة أو كثرة شرب الماء.",
+      "critical_low": 120,
+      "critical_high": 160
+    },
+    {
+      "id": "potassium",
+      "name_en": "Potassium",
+      "abbreviations": [
+        "K",
+        "K+"
+      ],
+      "name_ar": "البوتاسيوم",
+      "unit": "mmol/L",
+      "normal_range": {
+        "male": {
+          "low": 3.5,
+          "high": 5.0
+        },
+        "female": {
+          "low": 3.5,
+          "high": 5.0
+        }
+      },
+      "high_ar": "ارتفاع البوتاسيوم خطير على القلب؛ قد يكون بسبب ضعف الكلى أو أدوية تحفظ البوتاسيوم، ويسبب اضطراب ضربات القلب.",
+      "low_ar": "انخفاض البوتاسيوم يسبب ضعف العضلات وتشنجات واضطراب ضربات القلب؛ قد يكون بسبب مدرات البول أو الإسهال.",
+      "critical_low": 2.5,
+      "critical_high": 6.5
+    },
+    {
+      "id": "calcium",
+      "name_en": "Calcium",
+      "abbreviations": [
+        "Ca",
+        "Ca++"
+      ],
+      "name_ar": "الكالسيوم",
+      "unit": "mg/dL",
+      "normal_range": {
+        "male": {
+          "low": 8.5,
+          "high": 10.5
+        },
+        "female": {
+          "low": 8.5,
+          "high": 10.5
+        }
+      },
+      "high_ar": "ارتفاع الكالسيوم قد يسبب غثيانًا وإمساكًا وكثرة تبول وحصوات كلى؛ قد يكون بسبب فرط نشاط الغدة جار الدرقية.",
+      "low_ar": "انخفاض الكالسيوم يسبب تنميلًا وتشنجات عضلية؛ قد يكون بسبب نقص فيتامين د أو مشكلة في الغدة جار الدرقية.",
+      "critical_low": 6.5,
+      "critical_high": 13.0
+    },
+    {
+      "id": "albumin",
+      "name_en": "Albumin",
+      "abbreviations": [
+        "Alb",
+        "Albumin"
+      ],
+      "name_ar": "الألبومين",
+      "unit": "g/dL",
+      "normal_range": {
+        "male": {
+          "low": 3.5,
+          "high": 5.0
+        },
+        "female": {
+          "low": 3.5,
+          "high": 5.0
+        }
+      },
+      "high_ar": "ارتفاع الألبومين غالبًا بسبب الجفاف فقط، ونادرًا ما يدل على مرض.",
+      "low_ar": "انخفاض الألبومين يدل على سوء التغذية أو مرض في الكبد أو الكلى أو التهاب مزمن؛ قد يسبب تورمًا في القدمين.",
+      "critical_low": 2.0,
+      "critical_high": 6.0
+    },
+    {
+      "id": "inr",
+      "name_en": "INR (International Normalized Ratio)",
+      "abbreviations": [
+        "INR"
+      ],
+      "name_ar": "نسبة INR (سيولة الدم)",
+      "unit": "نسبة",
+      "normal_range": {
+        "male": {
+          "low": 0.9,
+          "high": 1.2
+        },
+        "female": {
+          "low": 0.9,
+          "high": 1.2
+        }
+      },
+      "high_ar": "ارتفاع INR يعني أن الدم أرق من الطبيعي ويتجلط ببطء؛ يزيد خطر النزيف، خاصة لمن يأخذون مميعات مثل الوارفارين.",
+      "low_ar": "انخفاض INR يعني أن الدم يتجلط أسرع من الطبيعي؛ قد يقلل فعالية مميعات الدم ويزيد خطر الجلطات.",
+      "critical_low": 0.5,
+      "critical_high": 5.0,
+      "note_ar": "النطاق العلاجي لمن يأخذ الوارفارين عادة 2.0–3.0 حسب حالة المريض وتوجيهات الطبيب، وهو أعلى من النطاق الطبيعي لغير المعالجين."
+    }
+  ]
+}

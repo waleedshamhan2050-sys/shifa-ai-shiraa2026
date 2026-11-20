@@ -1,0 +1,18 @@
+{
+  "patient": {
+    "name": "سارة أحمد",
+    "sex": "female",
+    "age": 34
+  },
+  "tests": {
+    "hemoglobin": 10.8,
+    "wbc": 6.2,
+    "platelets": 280,
+    "rbc": 3.9,
+    "ferritin": 9,
+    "vitamin_d": 14,
+    "iron_serum": 45,
+    "vitamin_b12": 320
+  },
+  "notes_ar": "عينة تجريبية للعرض: مريضة تعاني من فقر دم ونقص فيتامين د."
+}
