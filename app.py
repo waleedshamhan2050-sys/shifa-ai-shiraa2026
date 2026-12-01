@@ -12,6 +12,7 @@ Deploy:       Streamlit Community Cloud — app.py at the repo root.
 """
 from pathlib import Path
 import json
+import re
 import tempfile
 
 import streamlit as st
@@ -55,32 +56,32 @@ CSS = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-.stApp { direction: rtl; text-align: right; font-family: 'Cairo', 'Tajawal', sans-serif; }
+.stApp { direction: rtl; text-align: right; font-family: 'Cairo', 'Tajawal', sans-serif; background-color: #FFFFFF; color: #1A202C; }
 h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 .stButton > button { background-color: #0D6E6E; color: #fff; border: none;
-    border-radius: 12px; font-weight: 700; padding: 0.5rem 1.2rem; }
+    border-radius: 12px; font-weight: 700; padding: 0.5rem 1.2rem; direction: rtl; }
 .stButton > button:hover { background-color: #0A5656; color: #fff; }
 .stDownloadButton > button { background-color: #0D6E6E; color: #fff; border: none;
-    border-radius: 12px; font-weight: 700; }
+    border-radius: 12px; font-weight: 700; direction: rtl; }
 .hero { background: linear-gradient(135deg, #0D6E6E 0%, #129191 60%, #38B2AC 100%);
     color: #fff; border-radius: 18px; padding: 28px 30px; margin-bottom: 18px;
     box-shadow: 0 6px 20px rgba(13,110,110,0.25); }
 .hero h1 { color: #fff; font-size: 2.4rem; margin: 0 0 6px 0; }
 .hero p { color: #E6FFFA; font-size: 1.15rem; margin: 0; }
-.card { border-radius: 14px; padding: 16px 18px; margin: 10px 0;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.card { border-radius: 14px; padding: 16px 18px; margin: 10px 0; color: #1A202C; text-align: right;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-wrap: break-word; }
 .card-green { background: #F0FFF4; border-right: 6px solid #276749; }
 .card-yellow { background: #FFFFF0; border-right: 6px solid #B7791F; }
 .card-red { background: #FFF5F5; border-right: 6px solid #C53030; }
 .card-verify { background: #FDF6E3; border-right: 6px dashed #975A16; }
 .card-neutral { background: #FFFFFF; border: 1px solid #E2E8F0; }
-.badge { display: inline-block; border-radius: 20px; padding: 4px 14px;
+.badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 4px 14px;
     font-weight: 800; font-size: 1.05rem; }
 .badge-green { background: #C6F6D5; color: #22543D; }
 .badge-yellow { background: #FEFCBF; color: #744210; }
 .badge-red { background: #FED7D7; color: #742A2A; }
 .gate-alert { background: #FFF5F5; border: 3px solid #C53030; border-radius: 16px;
-    padding: 20px; margin: 14px 0; font-size: 1.15rem; }
+    padding: 20px; margin: 14px 0; font-size: 1.15rem; color: #1A202C; text-align: right; }
 .gate-alert b { color: #C53030; }
 .gauge-track { background: linear-gradient(to left, #38A169 0%, #38A169 19%, #ECC94B 20%, #ECC94B 49%, #E53E3E 50%, #E53E3E 100%);
     border-radius: 14px; height: 26px; position: relative; }
@@ -91,6 +92,44 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 .small { color: #4A5568; font-size: 0.95rem; }
 .footer { text-align: center; color: #4A5568; font-size: 0.9rem;
     border-top: 1px solid #E2E8F0; padding-top: 12px; margin-top: 24px; }
+.result-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+.risk-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+/* Arabic formatting fix (1 Dec 2026, owner order: التنسيق العربي والمحاذاة
+   وترتيب النصوص): Streamlit's markdown default is text-align:left, so
+   wrapped continuation lines and last lines aligned LEFT in Arabic cards.
+   Numeric expressions (320 pg/mL, 50 / 100) flip inside RTL text, so they
+   are isolated as LTR spans (.num). Leading-emoji labels (💡 التوصية:)
+   render the emoji on the wrong side, so they use an inline-flex label. */
+[data-testid="stMarkdown"] { text-align: right; }
+.num { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.lbl { display: inline-flex; align-items: center; gap: 5px; }
+[data-testid="stMetricLabel"] { direction: rtl; text-align: right; }
+[data-testid="stMetricValue"] { text-align: right; }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] button { direction: rtl; }
+/* HCI fix (1 Dec 2026, from the owner's phone screenshots): the app had no
+   mobile rules at all — on a ~360px phone the 3- and 5-column rows squeezed
+   Arabic words letter-by-letter, and dark-mode phones rendered pale cards
+   with light text (unreadable). These rules stack columns vertically and
+   shrink type on small screens. */
+@media (max-width: 640px) {
+    .hero { padding: 18px 16px; }
+    .hero h1 { font-size: 1.7rem; }
+    .hero p { font-size: 1rem; }
+    .card { padding: 12px 14px; }
+    .gate-alert { padding: 14px; font-size: 1.05rem; }
+    .badge { font-size: 0.9rem; padding: 3px 10px; }
+    h2 { font-size: 1.35rem; }
+    h3 { font-size: 1.15rem; }
+    .risk-row span { font-size: 1.25rem !important; }
+    [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    [data-testid="stColumn"] { min-width: 100% !important; flex: 1 1 100% !important; }
+    /* The collapsed sidebar leaves a ~40px sliver of its text visible at the
+       left edge (its content overflows its 0-width box). Clip it. */
+    [data-testid="stSidebar"] { overflow: hidden !important; }
+    [data-testid="stMetricValue"] { font-size: 1.5rem; }
+    [data-testid="stMetricLabel"] { font-size: 0.85rem; }
+    .stButton > button { width: 100%; }
+}
 </style>
 """
 
@@ -101,10 +140,10 @@ STATUS_CARD = {
     "NEEDS_VERIFICATION": "card-verify",
 }
 STATUS_BADGE = {
-    "أخضر": ("badge-green", "🟢 طبيعي"),
-    "أصفر": ("badge-yellow", "🟡 يحتاج متابعة"),
-    "أحمر": ("badge-red", "🔴 حرج — راجع الطبيب فورًا"),
-    "NEEDS_VERIFICATION": ("badge-yellow", "⚠️ يحتاج تأكيدًا"),
+    "أخضر": ("badge-green", "🟢", "طبيعي"),
+    "أصفر": ("badge-yellow", "🟡", "يحتاج متابعة"),
+    "أحمر": ("badge-red", "🔴", "حرج — راجع الطبيب فورًا"),
+    "NEEDS_VERIFICATION": ("badge-yellow", "⚠️", "يحتاج تأكيدًا"),
 }
 STATUS_EMOJI = {"أخضر": "🟢", "أصفر": "🟡", "أحمر": "🔴"}
 
@@ -132,8 +171,18 @@ def load_scenarios():
 
 
 def status_badge_html(status):
-    cls, label = STATUS_BADGE.get(status, ("badge-yellow", status))
-    return f'<span class="badge {cls}">{label}</span>'
+    cls, emoji, label = STATUS_BADGE.get(status, ("badge-yellow", "⚠️", status))
+    return f'<span class="badge {cls}"><span>{emoji}</span><span>{label}</span></span>'
+
+
+def _bidi_numbers(text):
+    """Wrap digit-bearing Latin parentheticals (e.g. "(320 pg/mL)") in an
+    LTR isolate so the number stays before its unit inside RTL text."""
+    return re.sub(
+        r"\(([0-9A-Za-z\s.,\-/–—%]+?\d[0-9A-Za-z\s.,\-/–—%]*)\)",
+        r'(<span class="num">\1</span>)',
+        text or "",
+    )
 
 
 def render_lab_report(report):
@@ -142,15 +191,16 @@ def render_lab_report(report):
     overall = summary["overall_status"]
     if overall == "NEEDS_VERIFICATION":
         st.markdown(
-            '<div class="gate-alert">⚠️ <b>حارس الأمان أوقف التفسير</b><br>'
-            f'{summary["text_ar"]}</div>',
+            '<div class="gate-alert"><span class="lbl"><span>⚠️</span> '
+            '<b>حارس الأمان أوقف التفسير</b></span><br>'
+            f'{_bidi_numbers(summary["text_ar"])}</div>',
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
             f'<div class="card {STATUS_CARD[overall]}">'
             f'<h3 style="margin:0">الحالة العامة: {status_badge_html(overall)}</h3>'
-            f'<p style="font-size:1.1rem">{summary["text_ar"]}</p></div>',
+            f'<p style="font-size:1.1rem">{_bidi_numbers(summary["text_ar"])}</p></div>',
             unsafe_allow_html=True,
         )
     counts = summary["counts"]
@@ -163,15 +213,16 @@ def render_lab_report(report):
         sev = alert.get("severity", "أصفر")
         st.markdown(
             f'<div class="card {STATUS_CARD.get(sev, "card-yellow")}">'
-            f'<b>⚠️ {alert["title_ar"]}</b><br>{alert["detail_ar"]}</div>',
+            f'<b class="lbl"><span>⚠️</span> {alert["title_ar"]}</b><br>'
+            f'{_bidi_numbers(alert["detail_ar"])}</div>',
             unsafe_allow_html=True,
         )
 
     for item in report.get("flagged", []):
         st.markdown(
-            '<div class="gate-alert">⚠️ <b>قراءة تحتاج تأكيدًا: '
-            f'{item["name_ar"]}</b> — القيمة {item["value"]:g} {item["unit"]}<br>'
-            f'{item["message_ar"]}'
+            '<div class="gate-alert"><span class="lbl"><span>⚠️</span> <b>قراءة تحتاج تأكيدًا: '
+            f'{item["name_ar"]}</b></span> — القيمة <span class="num">{item["value"]:g} {item["unit"]}</span><br>'
+            f'{_bidi_numbers(item["message_ar"])}'
             + (f'<br>القيمة الصحيحة قد تكون: <b>{item["suggested_value"]:g}</b>'
                if item.get("suggested_value") else "")
             + "</div>",
@@ -182,13 +233,13 @@ def render_lab_report(report):
         cls = STATUS_CARD.get(r["status"], "card-neutral")
         st.markdown(
             f'<div class="card {cls}">'
-            f'<div style="display:flex;justify-content:space-between;align-items:center">'
+            f'<div class="result-head">'
             f'<b style="font-size:1.15rem">{STATUS_EMOJI.get(r["status"], "")} {r["name_ar"]}</b>'
             f'{status_badge_html(r["status"])}</div>'
-            f'<p><b>القيمة:</b> {r["value"]:g} {r["unit"]} &nbsp;|&nbsp; '
-            f'<b>النطاق الطبيعي:</b> {r["normal_range"]["low"]:g} – {r["normal_range"]["high"]:g} {r["unit"]}</p>'
-            f'<p>{r["explanation_ar"]}</p>'
-            f'<p><b>💡 التوصية:</b> {r["recommendation_ar"]}</p>'
+            f'<p><b>القيمة:</b> <span class="num">{r["value"]:g} {r["unit"]}</span> | '
+            f'<b>النطاق الطبيعي:</b> <span class="num">{r["normal_range"]["low"]:g} – {r["normal_range"]["high"]:g} {r["unit"]}</span></p>'
+            f'<p>{_bidi_numbers(r["explanation_ar"])}</p>'
+            f'<p><b class="lbl"><span>💡</span> التوصية:</b> {_bidi_numbers(r["recommendation_ar"])}</p>'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -212,8 +263,8 @@ def risk_gauge_html(score, band):
         f'<div class="gauge-track">'
         f'<div class="gauge-marker" style="right: calc({left_pct}% - 3px);"></div>'
         f"</div>"
-        f'<div style="display:flex;justify-content:space-between;font-weight:800;margin-top:6px">'
-        f'<span style="color:{color};font-size:1.6rem">درجة الخطورة: {score} / 100</span>'
+        f'<div class="risk-row" style="font-weight:800;margin-top:6px">'
+        f'<span style="color:{color};font-size:1.6rem">درجة الخطورة: <span class="num">{score} / 100</span></span>'
         f"{status_badge_html(band) if band in STATUS_BADGE else ''}</div>"
     )
 
@@ -222,13 +273,13 @@ def render_drug_report(report):
     """Render a drug_interaction_engine report: gauge + cards."""
     band = report["risk_band"]
     st.markdown(risk_gauge_html(report["risk_score"], band), unsafe_allow_html=True)
-    st.markdown(f'<p style="font-size:1.15rem;margin-top:10px">{report["summary_ar"]}</p>',
+    st.markdown(f'<p style="font-size:1.15rem;margin-top:10px">{_bidi_numbers(report["summary_ar"])}</p>',
                 unsafe_allow_html=True)
 
     for dup in report.get("duplicates", []):
         st.markdown(
-            '<div class="gate-alert">🚨 <b>تكرار دوائي خفي!</b><br>'
-            f'{dup["message_ar"]}<br>{dup["advice_ar"]}</div>',
+            '<div class="gate-alert"><span class="lbl"><span>🚨</span> <b>تكرار دوائي خفي!</b></span><br>'
+            f'{_bidi_numbers(dup["message_ar"])}<br>{_bidi_numbers(dup["advice_ar"])}</div>',
             unsafe_allow_html=True,
         )
     for inter in report.get("interactions", []):
@@ -237,17 +288,17 @@ def render_drug_report(report):
         icon = "🔴" if sev == "High" else "🟡"
         st.markdown(
             f'<div class="card {cls}">'
-            f'<b>{icon} {inter["drug_a_ar"]} + {inter["drug_b_ar"]} '
+            f'<b class="lbl"><span>{icon}</span> {inter["drug_a_ar"]} + {inter["drug_b_ar"]} '
             f'— {"خطير" if sev == "High" else "متوسط"}</b><br>'
-            f'<b>لماذا؟</b> {inter["mechanism_ar"]}<br>'
-            f'<b>الأثر:</b> {inter["effect_ar"]}<br>'
-            f'<b>💡 التوصية:</b> {inter["advice_ar"]}</div>',
+            f'<b>لماذا؟</b> {_bidi_numbers(inter["mechanism_ar"])}<br>'
+            f'<b>الأثر:</b> {_bidi_numbers(inter["effect_ar"])}<br>'
+            f'<b class="lbl"><span>💡</span> التوصية:</b> {_bidi_numbers(inter["advice_ar"])}</div>',
             unsafe_allow_html=True,
         )
     for w in report.get("warnings", []):
         st.markdown(
-            f'<div class="card card-yellow"><b>⚠️ {w["title_ar"]}</b><br>'
-            f'{w["detail_ar"]}</div>',
+            f'<div class="card card-yellow"><b class="lbl"><span>⚠️</span> {w["title_ar"]}</b><br>'
+            f'{_bidi_numbers(w["detail_ar"])}</div>',
             unsafe_allow_html=True,
         )
     if report.get("unknown"):
@@ -313,6 +364,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# W04 improvement (30 Nov 2026): cold-start welcome note — the free Render
+# host sleeps after inactivity, so the first open can take ~50s. Tell the
+# user up front so the wait is expected, not a broken page.
+st.info(
+    "⏳ أول فتح للنموذج قد يستغرق نحو دقيقة — الخادم المجاني يستيقظ بعد "
+    "فترة خمول. هذا الانتظار مرة واحدة فقط، ثم يعمل النموذج بسرعة."
+)
+
 tab1, tab2, tab3, tab4 = st.tabs([
     "🔬 فحص وتفسير التحاليل",
     "💊 كاشف التداخلات الدوائية",
@@ -334,13 +393,13 @@ with tab1:
         st.session_state["lab_report"] = analyze_dict(
             sample["tests"], sex=sample["patient"]["sex"]
         )
-        st.session_state["lab_label"] = "عينة 1 — فقر دم ونقص فيتامين د (أنثى، 34 سنة)"
+        st.session_state["lab_label"] = "عينة 1 — فقر دم ونقص فيتامين د (أنثى، 34 سنة)"
     if c2.button("عينة 2: سكري ودهون", key="lab_s2"):
         sample = load_sample_lab("sample2_diabetes_lipids")
         st.session_state["lab_report"] = analyze_dict(
             sample["tests"], sex=sample["patient"]["sex"]
         )
-        st.session_state["lab_label"] = "عينة 2 — سكري ودهون (ذكر، 52 سنة)"
+        st.session_state["lab_label"] = "عينة 2 — سكري ودهون (ذكر، 52 سنة)"
     if c3.button("عينة 3: صورة غير واضحة — اختبار الحارس!", key="lab_s3"):
         sample = load_sample_lab("sample3_low_clarity")
         st.session_state["lab_report"] = analyze_dict(
@@ -348,7 +407,7 @@ with tab1:
             sex=sample["patient"]["sex"],
             confidences=sample.get("confidences", {}),
         )
-        st.session_state["lab_label"] = "عينة 3 — مسح منخفض الوضوح (أنثى، 28 سنة)"
+        st.session_state["lab_label"] = "عينة 3 — مسح منخفض الوضوح (أنثى، 28 سنة)"
 
     st.divider()
     st.subheader("📎 أو ارفع تقريرك الحقيقي")
@@ -431,6 +490,7 @@ with tab2:
         "حالات خاصة (اختياري)",
         ["قصور الكلى", "شاي", "قهوة", "كالسيوم"],
         key="drug_conditions",
+        placeholder="اختر من القائمة",
     )
     if st.button("🔍 افحص أدويتي", key="drug_run_free"):
         drugs = [line.strip() for line in drug_text.splitlines() if line.strip()]
@@ -473,7 +533,8 @@ with tab3:
         med["drug"] = c1.text_input("الدواء", value=med["drug"], key=f"med_drug_{uid}")
         med["dose"] = c2.text_input("الجرعة", value=med["dose"], key=f"med_dose_{uid}")
         med["times"] = c3.multiselect(
-            "الأوقات", SLOT_LABELS, default=med["times"], key=f"med_times_{uid}"
+            "الأوقات", SLOT_LABELS, default=med["times"], key=f"med_times_{uid}",
+            placeholder="اختر الأوقات",
         )
         med["note"] = c4.text_input("ملاحظة", value=med.get("note", ""), key=f"med_note_{uid}")
         if c5.button("🗑️", key=f"med_del_{uid}"):
@@ -539,8 +600,8 @@ with tab3:
         render_schedule_preview(st.session_state["dosage_schedule"])
         for w in st.session_state.get("dosage_warnings", []):
             st.markdown(
-                f'<div class="card card-yellow"><b>⚠️ {w["title_ar"]}</b><br>'
-                f'{w["detail_ar"]}</div>',
+                f'<div class="card card-yellow"><b class="lbl"><span>⚠️</span> {w["title_ar"]}</b><br>'
+                f'{_bidi_numbers(w["detail_ar"])}</div>',
                 unsafe_allow_html=True,
             )
         st.divider()
