@@ -573,13 +573,26 @@ def _ocr_rapidocr(path):
     global _RAPIDOCR_ENGINE
     try:
         if _RAPIDOCR_ENGINE is None:
+            import os
+
+            # Render free tier has 512MB RAM: single-threaded ONNX and no
+            # angle classifier keep peak RSS ~300MB instead of >512MB
+            # (which OOM-killed the live app mid-OCR, 9 Dec 2026).
+            os.environ.setdefault("OMP_NUM_THREADS", "1")
             from rapidocr_onnxruntime import RapidOCR
 
-            _RAPIDOCR_ENGINE = RapidOCR()
+            _RAPIDOCR_ENGINE = RapidOCR(use_angle_cls=False)
     except Exception:
         return None
     try:
-        result, _elapsed = _RAPIDOCR_ENGINE(str(path))
+        # Downscale large photos before detection: same reading quality
+        # on printed reports, far less memory.
+        from PIL import Image
+        import numpy as np
+
+        image = Image.open(str(path)).convert("RGB")
+        image.thumbnail((1100, 1100))
+        result, _elapsed = _RAPIDOCR_ENGINE(np.asarray(image))
     except Exception:
         return None
     if not result:
