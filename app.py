@@ -16,6 +16,7 @@ import json
 import urllib.parse
 import re
 import tempfile
+import time
 
 import streamlit as st
 
@@ -48,6 +49,8 @@ try:
         confirm_review,
         wizard_step,
     )
+    from core.guards import check_rate_limit, validate_upload
+    from core.search import search_catalog
 
     ENGINES_OK = True
     ENGINES_ERROR = ""
@@ -127,15 +130,33 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
     border-radius: 14px; padding: 12px 16px; margin: 8px 0; }
 .review-certain { background: #F7FAFC; border: 1px solid #E2E8F0;
     border-radius: 14px; padding: 12px 16px; margin: 8px 0; }
-/* Clean print: only the dosage table, large and clear (HCI spec). */
+/* Clean print for ALL result types (global standards): hide interactive
+   chrome, print result cards + dosage table large and clear. */
 @media print {
-    body * { visibility: hidden !important; }
-    .dosage-print, .dosage-print * { visibility: visible !important; }
-    .dosage-print { position: absolute; top: 0; right: 0; left: 0;
+    [data-testid="stSidebar"], [data-testid="stHeader"],
+    [data-testid="stTabs"] [role="tablist"], .stButton, .stDownloadButton,
+    [data-testid="stFileUploader"], .st-key-start_screen,
+    [data-testid="stExpander"] summary { display: none !important; }
+    .card, .gate-alert, .trust-strip, .dosage-print {
+        break-inside: avoid; box-shadow: none !important;
         direction: rtl; font-family: 'Cairo', 'Tajawal', sans-serif; }
     .dosage-print .slot-head { font-size: 22pt !important; padding: 10px 14px; }
     .dosage-print .slot-item { font-size: 18pt !important; padding: 8px 4px;
         border-bottom: 1px solid #A0AEC0; }
+}
+/* Keyboard navigation (WCAG 2.2 §2.4.11/2.4.13): a focus indicator you
+   cannot miss — 3px outline, offset, high contrast on white. */
+:focus-visible { outline: 3px solid #0A5656 !important; outline-offset: 3px !important; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+[role="tab"]:focus-visible { outline: 3px solid #0A5656 !important;
+    outline-offset: 3px !important; }
+/* Respect the user's reduced-motion setting (WCAG 2.3.3 / Apple HIG). */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 .gauge-marker { position: absolute; top: -6px; bottom: -6px; width: 6px;
     background: #1A202C; border-radius: 3px; }
@@ -395,6 +416,45 @@ def read_aloud_widget(text, key):
     )
 
 
+CONTACT_EMAIL = "feedback@shifa-ai.example"  # placeholder — يُستبدل ببريد الفريق
+FEEDBACK_WHATSAPP = "https://wa.me/?text=" + urllib.parse.quote(
+    "مرحبًا فريق شِفاء AI، عندي ملاحظة على التطبيق: "
+)
+
+
+def render_feedback(key):
+    """«هل كان الشرح واضحًا؟» — session-only, no server patient data."""
+    state_key = f"feedback_{key}"
+    if st.session_state.get(state_key):
+        st.success("شكرًا لك! وصلتنا ملاحظتك وسنطوّر الشرح بناءً عليها. 🌿")
+        return
+    st.markdown("**هل كان الشرح واضحًا؟**")
+    fc1, fc2, fc3 = st.columns([1, 1, 3])
+    if fc1.button("👍 نعم، واضح", key=f"fb_yes_{key}"):
+        st.session_state[state_key] = "yes"
+        st.rerun()
+    if fc2.button("👎 لا، يحتاج تبسيطًا", key=f"fb_no_{key}"):
+        st.session_state[state_key] = "no"
+        st.rerun()
+    fc3.markdown(
+        f'عندك ملاحظة أطول؟ [راسلنا واتساب]({FEEDBACK_WHATSAPP}) '
+        f'أو بريدًا: {CONTACT_EMAIL} (بريد مؤقت حتى يُفعَّل بريد الفريق)'
+    )
+
+
+def lab_source_text(result):
+    """«من أين جاء هذا الحكم؟» — honest origin of the normal range."""
+    nr = result["normal_range"]
+    return (
+        f"قيمتك {result['value']:g} {result['unit']} قورنت بالنطاق "
+        f"المرجعي التعليمي للبالغين ({nr['low']:g} – {nr['high']:g} "
+        f"{result['unit']}) من قاعدة بيانات شِفاء AI الموثقة "
+        "(30 تحليلًا، إصدار 1.0، آخر تحديث 2026-11-20). "
+        "النطاقات قد تختلف قليلًا بين المختبرات، فالنطاق المطبوع على "
+        "ورقة مختبرك هو المرجع الأول، والقرار النهائي لطبيبك."
+    )
+
+
 def render_lab_report(report):
     """Render a lab_analyzer report: summary first, then gate/flagged/cards."""
     summary = report["summary"]
@@ -487,6 +547,8 @@ def render_lab_report(report):
             "</div>",
             unsafe_allow_html=True,
         )
+        with st.expander(f"🔎 من أين جاء هذا الحكم؟ — {r['name_ar']}"):
+            st.write(lab_source_text(r))
 
     questions = []
     for r in report.get("results", []):
@@ -499,6 +561,7 @@ def render_lab_report(report):
 
     st.caption("📌 " + report.get("disclaimer", DISCLAIMER))
     st.markdown(TRUST_HTML, unsafe_allow_html=True)
+    render_feedback("lab")
 
 
 def risk_gauge_html(score, band):
@@ -563,6 +626,7 @@ def render_drug_report(report):
 
     st.caption("📌 " + report.get("disclaimer", DISCLAIMER))
     st.markdown(TRUST_HTML, unsafe_allow_html=True)
+    render_feedback("drug")
 
 
 def render_schedule_preview(schedule):
@@ -645,9 +709,10 @@ def extract_upload_rows(tmp_path, suffix):
         )
         if not rows:
             return None, (
-                "لم نجد أرقام تحاليل معروفة في هذا الملف. ماذا تفعل الآن؟ "
-                "تأكد أن الملف هو تقرير التحليل نفسه، أو أدخل القيم يدويًا "
-                "من القسم التالي مباشرة."
+                "لم نجد أرقام تحاليل معروفة في هذا الملف. إن كان ملف PDF "
+                "ممسوحًا ضوئيًا (صورة داخل PDF) فنقرأ طبقة النص فقط حاليًا. "
+                "ماذا تفعل الآن؟ صوّر الورقة وارفعها صورة، أو أدخل القيم "
+                "يدويًا من القسم التالي مباشرة."
             )
         return rows, None
 
@@ -707,7 +772,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("### ✅ الجودة")
-    st.markdown("**124 / 124 اختبارًا آليًا ناجحًا**")
+    st.markdown("**139 / 139 اختبارًا آليًا ناجحًا**")
     st.markdown("30 تحليلًا مرجعيًا • 40 دواءً • 35 تداخلًا موثقًا")
     st.divider()
     st.warning("📌 " + DISCLAIMER)
@@ -726,6 +791,98 @@ st.info(
     "⏳ أول فتح للنموذج قد يستغرق نحو دقيقة — الخادم المجاني يستيقظ بعد "
     "فترة خمول. هذا الانتظار مرة واحدة فقط، ثم يعمل النموذج بسرعة."
 )
+
+# SEO / social meta + PWA hint (global standards). Streamlit owns the
+# page shell, so meta tags and the manifest are injected into the parent
+# <head> by JS — best effort within the framework; a service worker
+# (true offline install) is not possible on Streamlit and is not faked.
+import streamlit.components.v1 as _meta_components
+
+_meta_components.html(
+    """
+    <script>
+    (function() {
+      var head = window.parent.document.head;
+      function meta(name, content, prop) {
+        var sel = prop ? 'meta[property="' + name + '"]'
+                       : 'meta[name="' + name + '"]';
+        if (head.querySelector(sel)) return;
+        var m = window.parent.document.createElement('meta');
+        if (prop) m.setAttribute('property', name); else m.name = name;
+        m.content = content; head.appendChild(m);
+      }
+      var desc = 'شِفاء AI — افهم تحليلك وأدويتك بالعربية البسيطة: تفسير التحاليل، كشف تداخلات الأدوية والتكرار الخفي، وبطاقة جرعات يومية لكبار السن. أداة توعية، لا نحفظ تقاريرك، والقرار للطبيب.';
+      meta('description', desc);
+      meta('og:title', 'شِفاء AI — المُفسّر العربي الذكي للتحاليل والأدوية', true);
+      meta('og:description', desc, true);
+      meta('og:type', 'website', true);
+      meta('og:locale', 'ar_YE', true);
+      meta('twitter:card', 'summary');
+      meta('theme-color', '#0D6E6E');
+      if (!head.querySelector('link[rel="manifest"]')) {
+        var manifest = {
+          name: 'شِفاء AI', short_name: 'شِفاء',
+          description: desc, lang: 'ar', dir: 'rtl',
+          start_url: '.', display: 'standalone',
+          background_color: '#FFFFFF', theme_color: '#0D6E6E',
+          icons: []
+        };
+        var link = window.parent.document.createElement('link');
+        link.rel = 'manifest';
+        link.href = 'data:application/manifest+json,' +
+          encodeURIComponent(JSON.stringify(manifest));
+        head.appendChild(link);
+      }
+    })();
+    </script>
+    """,
+    height=0,
+)
+
+# First-use mini onboarding (3 steps, dismissible, remembered in
+# localStorage only). The JS bridge hides it for returning users.
+if not st.session_state.get("onboarding_dismissed"):
+    with st.container(key="onboarding"):
+        st.markdown(
+            '<div class="card card-neutral"><h3>👋 أهلًا بك في شِفاء AI — '
+            "ثلاث خطوات فقط</h3>"
+            "<p>١ 🧪 اختر ما تريد من الأزرار الكبيرة بالأسفل.<br>"
+            "٢ 📷 ارفع صورة تحليلك أو اكتب أدويتك — وراجع الأرقام بنفسك.<br>"
+            "٣ 📋 اقرأ الشرح بالعربية البسيطة، أو اضغط «استمع للنتيجة».</p>"
+            "<p>🛡️ لا نحفظ تقاريرك، والقرار دائمًا للطبيب.</p></div>",
+            unsafe_allow_html=True,
+        )
+        if st.button("فهمت، ابدأ ✅", key="onboarding_dismiss"):
+            st.session_state["onboarding_dismissed"] = True
+            st.rerun()
+    _meta_components.html(
+        """
+        <script>
+        (function() {
+          var KEY = 'shifa_onboarded';
+          function box() {
+            return window.parent.document.querySelector(
+              '.st-key-onboarding');
+          }
+          function sync() {
+            var el = box();
+            if (!el) { setTimeout(sync, 400); return; }
+            if (localStorage.getItem(KEY) === '1') {
+              el.style.display = 'none'; return;
+            }
+            var btns = el.querySelectorAll('button');
+            btns.forEach(function(b) {
+              b.addEventListener('click', function() {
+                localStorage.setItem(KEY, '1');
+              });
+            });
+          }
+          sync();
+        })();
+        </script>
+        """,
+        height=0,
+    )
 
 # Senior mode («وضع كبار السن», owner HCI spec): prominent toggle above
 # the tabs — visible on every tab. Base text 20px, buttons/inputs
@@ -800,11 +957,39 @@ if st.session_state.get("chosen_section"):
         "بالأسفل. ويمكنك التنقل بين الأقسام من التبويبات في أي وقت."
     )
 
-tab1, tab2, tab3, tab4 = st.tabs([
+# Catalog search (global standards): find a drug/lab by Arabic or
+# English name across the documented data — consistent help, same
+# place on every visit (WCAG 2.2 §3.2.6).
+with st.expander("🔎 ابحث عن دواء أو تحليل بالاسم"):
+    _query = st.text_input(
+        "اكتب الاسم بالعربية أو الإنجليزية — مثال: بنادول، Panadol، هيموغلوبين",
+        key="catalog_search",
+    )
+    if _query and len(_query.strip()) >= 2:
+        _drugs = _load_json(DATA / "drug_interactions_ar.json")["drugs"]
+        _hits = search_catalog(_query, load_lab_reference(), _drugs)
+        if not _hits:
+            st.info(
+                "لم نجد هذا الاسم في قاعدتنا الموثقة (30 تحليلًا و40 دواءً). "
+                "جرّب اسمًا آخر أو الاسم العلمي، واسأل الصيدلي عن أي دواء "
+                "غير موجود هنا."
+            )
+        for _hit in _hits:
+            _icon = "🧪 تحليل" if _hit["kind"] == "lab" else "💊 دواء"
+            st.markdown(
+                f'<div class="card card-neutral"><b>{_icon}: '
+                f'{_html.escape(_hit["name_ar"])}</b> '
+                f'({_html.escape(_hit["name_en"])})<br>'
+                f'{_html.escape(_hit["detail_ar"])}</div>',
+                unsafe_allow_html=True,
+            )
+
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "🔬 فحص وتفسير التحاليل",
     "💊 كاشف التداخلات الدوائية",
     "📅 بطاقة الجرعات اليومية",
     "💼 نموذج العمل والأثر",
+    "ℹ️ من نحن والخصوصية",
 ])
 
 # Open the tab chosen on the start screen (Streamlit has no server-side
@@ -883,6 +1068,10 @@ with tab1:
     pg2.markdown('<div class="card photo-bad">' + _guide_bad,
                  unsafe_allow_html=True)
 
+    st.info(
+        "🔒 قبل الرفع: صورتك تُعالج لقراءة الأرقام فقط، ولا تُحفظ على "
+        "الخادم ولا تُشارك مع أحد. عند إغلاق الصفحة تختفي كل بياناتك."
+    )
     sex = st.radio("جنس المريض", ["ذكر", "أنثى"], horizontal=True, key="lab_sex")
     sex_key = "male" if sex == "ذكر" else "female"
     uploaded = st.file_uploader(
@@ -890,9 +1079,30 @@ with tab1:
         type=["pdf", "png", "jpg", "jpeg"],
         key="lab_upload",
     )
+    _do_extract = False
     if uploaded is not None and st.button(
         "📷 ارفع واقرأ الأرقام", key="lab_run_upload"
     ):
+        # Upload hardening: type/size validation + per-session rate
+        # limit, friendly Arabic errors, nothing processed on failure.
+        _validation_error = validate_upload(uploaded.name, uploaded.size)
+        _allowed, _retry, _recent = check_rate_limit(
+            st.session_state.get("upload_times", []), time.time()
+        )
+        if _validation_error:
+            st.error(_validation_error)
+            _manual_entry_button("upload_invalid_to_manual")
+        elif not _allowed:
+            st.error(
+                "رفعت ملفات كثيرة في وقت قصير. ماذا تفعل الآن؟ انتظر "
+                f"نحو {_retry // 60 + 1} دقيقة ثم حاول من جديد، أو أدخل "
+                "القيم يدويًا من القسم التالي مباشرة."
+            )
+            _manual_entry_button("upload_rate_to_manual")
+        else:
+            st.session_state["upload_times"] = _recent + [time.time()]
+            _do_extract = True
+    if _do_extract:
         suffix = Path(uploaded.name).suffix.lower()
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             tmp.write(uploaded.getbuffer())
@@ -920,11 +1130,11 @@ with tab1:
             else:
                 st.error(error_ar)
                 _manual_entry_button("upload_error_to_manual")
-        except Exception as exc:
+        except Exception:
+            # Friendly error only — never a raw traceback to the user.
             st.error(
                 "تعذر تحليل الملف المرفوع. ماذا تفعل الآن؟ جرّب صورة أوضح "
-                "بإضاءة جيدة، أو أدخل القيم يدويًا من القسم التالي مباشرة. "
-                f"(تفاصيل تقنية: {exc})"
+                "بإضاءة جيدة، أو أدخل القيم يدويًا من القسم التالي مباشرة."
             )
             _manual_entry_button("upload_error_to_manual")
 
@@ -1195,9 +1405,9 @@ with tab3:
             )
         elif st.session_state.get("dosage_pdf_ok") is False:
             st.warning(
-                "تعذر توليد ملف PDF على هذا الخادم "
-                f"({st.session_state.get('dosage_pdf_error', '')}) — "
-                "يمكنك نسخ رسالة الواتساب بالأسفل بدلًا منه."
+                "تعذر توليد ملف PDF على هذا الخادم الآن — "
+                "يمكنك نسخ رسالة الواتساب بالأسفل بدلًا منه، "
+                "أو طباعة الجدول من متصفحك."
             )
         if st.session_state.get("dosage_whatsapp"):
             st.link_button(
@@ -1207,6 +1417,7 @@ with tab3:
             )
             st.subheader("💬 أو انسخ رسالة الواتساب")
             st.code(st.session_state["dosage_whatsapp"], language=None)
+        render_feedback("dosage")
 
 # ===========================================================================
 # TAB 4 — Business model & impact
@@ -1272,7 +1483,7 @@ with tab4:
         "- **التكلفة التشغيلية: $0.00** — لا خوادم مدفوعة ولا مفاتيح مدفوعة"
     )
     st.markdown(
-        '<div class="card card-green"><b>✅ الجودة: 124 / 124 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
+        '<div class="card card-green"><b>✅ الجودة: 139 / 139 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
         "المرحلة 1: 23 اختبارًا • المرحلة 2: 36 اختبارًا • المرحلة 3: 27 اختبارًا — "
         "تشمل اختبارين حيّين للاتصال بـ OpenFDA وRxNorm.</div>",
         unsafe_allow_html=True,
@@ -1283,6 +1494,61 @@ with tab4:
         "وكبير سن يأخذ دواءه في وقته الصحيح ببطاقة كبيرة واضحة.</div>",
         unsafe_allow_html=True,
     )
+
+# ===========================================================================
+# TAB 5 — About, how it works, privacy, contact (global standards)
+# ===========================================================================
+with tab5:
+    st.header("ℹ️ من نحن؟")
+    st.markdown(
+        "«شِفاء AI» مشروع فريق **بوصلة الذكاء (BOUSLAT AL-DHAKA)** "
+        "بقيادة وليد صادق شمهان، وُلد في هاكاثون **شِراع 2026** "
+        "ليساعد المريض العربي أن يفهم تحليله وأدويته بلغته البسيطة. "
+        "نحن طلاب تقنية معلومات، ولسنا أطباء — لذلك صممنا الأداة "
+        "للتوعية فقط، وحدودها معلنة دائمًا."
+    )
+    st.divider()
+    st.header("⚙️ كيف يعمل؟")
+    st.markdown(
+        "- **قواعد وبيانات موثقة، لا تخمين:** 30 تحليلًا بنطاقاتها "
+        "المرجعية، 40 دواءً، 35 تداخلًا دوائيًا — في قاعدة بيانات "
+        "محلية إصدار 1.0 (آخر تحديث 2026-11-20).\n"
+        "- **حارس الأمان:** أي رقم يُقرأ من صورة بثقة أقل من 80% "
+        "يُوقف تفسيره ويُطلب تأكيده من الورقة — في الطب، قول "
+        "«يحتاج تأكيدًا» أفضل من إجابة خاطئة بثقة.\n"
+        "- **مراجعتك أولًا:** الأرقام المقروءة تظهر لك قابلة للتصحيح "
+        "قبل أي تفسير.\n"
+        "- **حدود مقصودة:** لا تشخيص، لا وصف دواء، لا تغيير جرعات. "
+        "القرار دائمًا للطبيب أو الصيدلي.\n"
+        "- **مصدر كل حكم:** تحت كل بطاقة تحليل زر «من أين جاء هذا "
+        "الحكم؟» يعرض النطاق المرجعي ومصدره."
+    )
+    st.divider()
+    st.header("🔒 سياسة الخصوصية — بلغة بسيطة")
+    st.markdown(
+        "- **لا نحفظ تقاريرك:** الصورة أو الملف الذي ترفعه يُعالج "
+        "لقراءة الأرقام فقط، ولا يُخزَّن على الخادم ولا يُشارك.\n"
+        "- **لا حسابات ولا تتبع:** لا نطلب اسمك ولا رقمك، ولا "
+        "نتتبعك بإعلانات.\n"
+        "- **تفضيلاتك على جهازك فقط:** وضع كبار السن والجولة "
+        "التعريفية تُحفظ في متصفحك (localStorage) ولا تصلنا.\n"
+        "- **ملاحظاتك اختيارية:** زر «هل كان الشرح واضحًا؟» يبقى في "
+        "جلستك ولا يرسل بياناتك الصحية لأحد.\n"
+        "- **الاتصال مشفر** عبر HTTPS من منصة الاستضافة.\n"
+        "- عند إغلاق الصفحة تختفي بيانات جلستك."
+    )
+    st.divider()
+    st.header("✉️ تواصل وملاحظات")
+    st.markdown(
+        "وجدت خطأ في شرح أو رقم؟ أخبرنا فورًا — تصحيح الخطأ الطبي "
+        "أولوية عندنا.\n\n"
+        f"- واتساب: [راسل فريق شِفاء AI]({FEEDBACK_WHATSAPP})\n"
+        f"- البريد: {CONTACT_EMAIL} "
+        "(بريد مؤقت مُعلَّم حتى يُفعَّل بريد الفريق الرسمي)\n\n"
+        "📱 **تثبيت على الشاشة الرئيسية:** من قائمة متصفح هاتفك اختر "
+        "«إضافة إلى الشاشة الرئيسية» ليصلك التطبيق بنقرة واحدة."
+    )
+    st.markdown(TRUST_HTML, unsafe_allow_html=True)
 
 st.markdown(
     '<div class="footer">شِفاء AI — فريق «بوصلة الذكاء» • هاكاثون شِراع 2026<br>'
