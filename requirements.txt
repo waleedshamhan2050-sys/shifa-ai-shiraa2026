@@ -4,3 +4,4 @@ pypdf
 pytesseract
 Pillow
 weasyprint
+rapidocr-onnxruntime

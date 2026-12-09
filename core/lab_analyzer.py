@@ -556,6 +556,83 @@ def analyze_pdf(path, sex=None):
 # ---------------------------------------------------------------------------
 # OCR image path
 # ---------------------------------------------------------------------------
+_RAPIDOCR_ENGINE = None
+
+
+def _ocr_rapidocr(path):
+    """Pure-Python OCR fallback (RapidOCR / ONNX) for hosts without the
+    tesseract binary — e.g. Render's native Python environment, where
+    packages.txt is ignored and no apt packages are installed.
+
+    Same contract as the Tesseract path: real per-line confidences are
+    returned and the safety gate still blocks anything below 0.80.
+    Returns None when RapidOCR itself is unavailable.
+    """
+    global _RAPIDOCR_ENGINE
+    try:
+        if _RAPIDOCR_ENGINE is None:
+            from rapidocr_onnxruntime import RapidOCR
+
+            _RAPIDOCR_ENGINE = RapidOCR()
+    except Exception:
+        return None
+    try:
+        result, _elapsed = _RAPIDOCR_ENGINE(str(path))
+    except Exception:
+        return None
+    if not result:
+        return {
+            "status": STATUS_VERIFY,
+            "ocr_confidence": 0.0,
+            "text": None,
+            "words": [],
+            "reason_ar": "تعذرت قراءة الصورة.",
+            "message_ar": GATE_MESSAGE,
+        }
+    import unicodedata
+
+    # Group detected boxes into reading lines (top-to-bottom, then
+    # left-to-right) so extract_from_text sees "Name value unit" rows.
+    boxes = []
+    for box, text, conf in result:
+        text = unicodedata.normalize("NFKC", (text or "")).strip()
+        if not text:
+            continue
+        xs = [p[0] for p in box]
+        ys = [p[1] for p in box]
+        boxes.append({
+            "x": min(xs), "y": sum(ys) / len(ys),
+            "h": max(ys) - min(ys) or 1.0,
+            "text": text, "confidence": float(conf),
+        })
+    boxes.sort(key=lambda b: (b["y"], b["x"]))
+    lines = []
+    for b in boxes:
+        if lines and abs(b["y"] - lines[-1][0]["y"]) <= max(b["h"], lines[-1][0]["h"]) * 0.6:
+            lines[-1].append(b)
+        else:
+            lines.append([b])
+    words = []
+    confs = []
+    text_lines = []
+    for line in lines:
+        line.sort(key=lambda b: b["x"])
+        text_lines.append(" ".join(b["text"] for b in line))
+        for b in line:
+            confs.append(b["confidence"])
+            for word in b["text"].split():
+                words.append({"text": word, "confidence": b["confidence"]})
+    mean_conf = sum(confs) / len(confs) if confs else 0.0
+    return {
+        "status": "OK",
+        "ocr_confidence": round(mean_conf, 3),
+        "text": "\n".join(text_lines),
+        "words": words,
+        "reason_ar": f"تمت قراءة الصورة بثقة متوسطة {mean_conf:.0%}.",
+        "message_ar": None,
+    }
+
+
 def ocr_image(path):
     """Read a lab/medicine image with Tesseract (free, local).
 
@@ -568,6 +645,9 @@ def ocr_image(path):
         import pytesseract
         from PIL import Image
     except ImportError:
+        fallback = _ocr_rapidocr(path)
+        if fallback is not None:
+            return fallback
         return {
             "status": STATUS_VERIFY,
             "ocr_confidence": 0.0,
@@ -577,6 +657,10 @@ def ocr_image(path):
             "message_ar": GATE_MESSAGE,
         }
     if shutil.which("tesseract") is None:
+        # e.g. Render native env: no apt packages, packages.txt ignored.
+        fallback = _ocr_rapidocr(path)
+        if fallback is not None:
+            return fallback
         return {
             "status": STATUS_VERIFY,
             "ocr_confidence": 0.0,

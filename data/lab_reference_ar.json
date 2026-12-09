@@ -135,7 +135,9 @@
       "abbreviations": [
         "FBS",
         "FPG",
-        "Fasting Blood Sugar"
+        "Fasting Blood Sugar",
+        "Glucose (Fasting)",
+        "Glucose Fasting"
       ],
       "name_ar": "سكر الدم الصائم",
       "unit": "mg/dL",
