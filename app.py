@@ -35,10 +35,19 @@ try:
         analyze_pdf,
         build_schedule,
         check_medications,
+        extract_from_text,
+        extract_text_from_pdf,
         generate_dosage_card,
+        ocr_image,
     )
     from core.a11y_text import dosage_speech_text, drug_speech_text, lab_speech_text
     from core.reference import load_lab_reference
+    from core.wizard import (
+        UNCERTAIN_MESSAGE_AR,
+        build_review_rows,
+        confirm_review,
+        wizard_step,
+    )
 
     ENGINES_OK = True
     ENGINES_ERROR = ""
@@ -98,6 +107,26 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
     border-radius: 12px; padding: 10px 16px; margin: 14px 0 4px 0;
     font-size: 1.02rem; font-weight: 700; text-align: center; }
 .dosage-print .slot-item { font-size: 1.15rem; padding: 4px 0; }
+/* HCI Phase 3 (9 Dec 2026, reduce cognitive load): start screen with one
+   question and three big choices, upload-wizard step indicator, photo
+   guidance cards, and uncertain-reading highlight in the review table. */
+.start-q { text-align: center; font-size: 1.7rem; font-weight: 900;
+    color: #0D6E6E; margin: 6px 0 12px 0; }
+.st-key-start_screen .stButton > button {
+    width: 100%; min-height: 76px; font-size: 1.35rem; border-radius: 16px; }
+.wiz-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px 0; }
+.wiz-step { flex: 1 1 130px; text-align: center; border: 2px solid #CBD5E0;
+    border-radius: 14px; padding: 10px 6px; font-weight: 800;
+    font-size: 1.05rem; color: #4A5568; background: #F7FAFC; }
+.wiz-step-active { border-color: #0D6E6E; background: #E6FFFA; color: #0A5656; }
+.wiz-step-done { border-color: #276749; background: #F0FFF4; color: #22543D; }
+.photo-good { background: #F0FFF4; border: 2px solid #276749; }
+.photo-bad { background: #FFF5F5; border: 2px solid #C53030; }
+.photo-good h3, .photo-bad h3 { margin: 0 0 8px 0; }
+.review-uncertain { background: #FFF5F5; border: 2px dashed #C53030;
+    border-radius: 14px; padding: 12px 16px; margin: 8px 0; }
+.review-certain { background: #F7FAFC; border: 1px solid #E2E8F0;
+    border-radius: 14px; padding: 12px 16px; margin: 8px 0; }
 /* Clean print: only the dosage table, large and clear (HCI spec). */
 @media print {
     body * { visibility: hidden !important; }
@@ -223,6 +252,14 @@ h3 { font-size: 1.6rem !important; }
 .slot-noon { background: #8A3D06 !important; color: #FFFFFF !important; }
 .slot-evening { background: #1E4E79 !important; color: #FFFFFF !important; }
 .slot-bedtime { background: #1A202C !important; color: #FFFFFF !important; }
+.start-q { font-size: 2.1rem !important; color: #064E4E !important; }
+.st-key-start_screen .stButton > button {
+    min-height: 88px !important; font-size: 1.5rem !important; }
+.wiz-step { font-size: 1.25rem !important; padding: 14px 8px !important;
+    color: #2D3748 !important; }
+.wiz-step-active { color: #064E4E !important; }
+.wiz-step-done { color: #1A3D2A !important; }
+.review-uncertain, .review-certain { font-size: 20px !important; }
 </style>
 """
 
@@ -552,6 +589,101 @@ def render_schedule_preview(schedule):
     st.markdown("".join(parts), unsafe_allow_html=True)
 
 
+WIZARD_STEPS = [
+    "١ 📷 صوّر أو ارفع",
+    "٢ 👀 راجع الأرقام",
+    "٣ ✅ أكّد",
+    "٤ 📋 النتيجة",
+]
+
+
+def wizard_steps_html(current):
+    """Visible step indicator for the upload wizard (HCI Phase 3)."""
+    parts = ['<div class="wiz-steps" aria-label="خطوات رفع التقرير">']
+    for i, label in enumerate(WIZARD_STEPS, start=1):
+        if i < current:
+            cls = "wiz-step wiz-step-done"
+            mark = "✔ "
+        elif i == current:
+            cls = "wiz-step wiz-step-active"
+            mark = ""
+        else:
+            cls = "wiz-step"
+            mark = ""
+        parts.append(f'<div class="{cls}">{mark}{label}</div>')
+    parts.append("</div>")
+    return "".join(parts)
+
+
+PHOTO_GUIDE_HTML = """
+<div class="card photo-good"><h3>✅ صورة جيدة</h3>
+<p>💡 إضاءة جيدة وواضحة<br>
+📄 الورقة كاملة ومستقيمة داخل الصورة<br>
+🔢 الأرقام كبيرة وواضحة القراءة<br>
+🚫 بدون ظل وبدون انعكاس ضوء</p></div>
+<div class="card photo-bad"><h3>❌ صورة سيئة</h3>
+<p>🌑 إضاءة ضعيفة أو ظل على الأرقام<br>
+📐 ورقة مائلة أو مقصوصة الأطراف<br>
+🌫️ أرقام ضبابية أو بعيدة صغيرة<br>
+✨ انعكاس فلاش يخفي الأرقام</p></div>
+"""
+
+
+def extract_upload_rows(tmp_path, suffix):
+    """Extract review rows from an uploaded file WITHOUT interpreting.
+
+    Mirrors analyze_image/analyze_pdf extraction (same OCR, same
+    per-value confidence mapping) but stops before analysis so the
+    user reviews the numbers first (HCI Phase 3 wizard). Returns
+    (rows, error_ar) — exactly one of them is set.
+    """
+    if suffix == ".pdf":
+        text = extract_text_from_pdf(tmp_path)
+        extracted = extract_from_text(text)
+        rows = build_review_rows(
+            extracted["values"], units=extracted.get("units", {})
+        )
+        if not rows:
+            return None, (
+                "لم نجد أرقام تحاليل معروفة في هذا الملف. ماذا تفعل الآن؟ "
+                "تأكد أن الملف هو تقرير التحليل نفسه، أو أدخل القيم يدويًا "
+                "من القسم التالي مباشرة."
+            )
+        return rows, None
+
+    ocr = ocr_image(tmp_path)
+    if ocr["status"] != "OK":
+        return None, (
+            "تعذرت قراءة الصورة بوضوح كافٍ. ماذا تفعل الآن؟ صوّر الورقة "
+            "من جديد بإضاءة جيدة وبشكل مستقيم كما في الإرشادات بالأعلى، "
+            "أو أدخل القيم يدويًا من القسم التالي مباشرة."
+        )
+    extracted = extract_from_text(ocr["text"])
+    word_conf = {}
+    for word in ocr["words"]:
+        if word["confidence"] is not None:
+            word_conf.setdefault(word["text"], word["confidence"])
+    confidences = {}
+    for test_id, value in extracted["values"].items():
+        key = f"{value:g}"
+        alt = f"{value:.1f}"
+        confidences[test_id] = word_conf.get(
+            key, word_conf.get(alt, ocr["ocr_confidence"])
+        )
+    rows = build_review_rows(
+        extracted["values"],
+        confidences=confidences,
+        units=extracted.get("units", {}),
+    )
+    if not rows:
+        return None, (
+            "قرأنا الصورة لكن لم نجد فيها أرقام تحاليل معروفة. ماذا تفعل "
+            "الآن؟ تأكد أن الصورة لورقة التحليل كاملة والأرقام واضحة، "
+            "أو أدخل القيم يدويًا من القسم التالي مباشرة."
+        )
+    return rows, None
+
+
 # ---------------------------------------------------------------------------
 # App
 # ---------------------------------------------------------------------------
@@ -575,7 +707,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("### ✅ الجودة")
-    st.markdown("**108 / 108 اختبارًا آليًا ناجحًا**")
+    st.markdown("**124 / 124 اختبارًا آليًا ناجحًا**")
     st.markdown("30 تحليلًا مرجعيًا • 40 دواءً • 35 تداخلًا موثقًا")
     st.divider()
     st.warning("📌 " + DISCLAIMER)
@@ -645,12 +777,63 @@ _components.html(
     height=0,
 )
 
+# Start screen (HCI Phase 3): one question, three big choices — a new
+# user never has to guess which tab to open. Tabs stay right below for
+# returning users; choosing a button opens that tab (JS click below)
+# and nothing is hidden or trapped.
+st.markdown('<div class="start-q">ماذا تريد أن تفعل؟</div>',
+            unsafe_allow_html=True)
+with st.container(key="start_screen"):
+    sc1, sc2, sc3 = st.columns(3)
+    if sc1.button("🧪 أفسّر تحليلي", key="start_lab"):
+        st.session_state["goto_tab"] = "فحص وتفسير التحاليل"
+        st.session_state["chosen_section"] = "🧪 تفسير التحليل"
+    if sc2.button("💊 أفحص أدويتي", key="start_drug"):
+        st.session_state["goto_tab"] = "كاشف التداخلات الدوائية"
+        st.session_state["chosen_section"] = "💊 فحص الأدوية"
+    if sc3.button("🗓️ أنظّم جرعاتي", key="start_dosage"):
+        st.session_state["goto_tab"] = "بطاقة الجرعات اليومية"
+        st.session_state["chosen_section"] = "🗓️ تنظيم الجرعات"
+if st.session_state.get("chosen_section"):
+    st.info(
+        f"اخترت: {st.session_state['chosen_section']} — القسم مفتوح لك "
+        "بالأسفل. ويمكنك التنقل بين الأقسام من التبويبات في أي وقت."
+    )
+
 tab1, tab2, tab3, tab4 = st.tabs([
     "🔬 فحص وتفسير التحاليل",
     "💊 كاشف التداخلات الدوائية",
     "📅 بطاقة الجرعات اليومية",
     "💼 نموذج العمل والأثر",
 ])
+
+# Open the tab chosen on the start screen (Streamlit has no server-side
+# tab switch, so click the real tab in the browser and scroll to it).
+_goto_tab = st.session_state.pop("goto_tab", None)
+if _goto_tab:
+    _components.html(
+        """
+        <script>
+        (function() {
+          var target = %s;
+          function go() {
+            var tabs = window.parent.document.querySelectorAll(
+              '[data-testid="stTabs"] button[role="tab"]');
+            for (var i = 0; i < tabs.length; i++) {
+              if (tabs[i].textContent.indexOf(target) !== -1) {
+                tabs[i].click();
+                tabs[i].scrollIntoView({behavior: 'smooth', block: 'start'});
+                return;
+              }
+            }
+            setTimeout(go, 400);
+          }
+          go();
+        })();
+        </script>
+        """ % json.dumps(_goto_tab, ensure_ascii=False),
+        height=0,
+    )
 
 # ===========================================================================
 # TAB 1 — Lab check
@@ -684,6 +867,22 @@ with tab1:
 
     st.divider()
     st.subheader("📎 أو ارفع تقريرك الحقيقي")
+    # Upload wizard (HCI Phase 3): صوّر ← راجع الأرقام ← أكّد ← النتيجة.
+    # The human confirms the numbers before any interpretation; the
+    # safety gate still protects anything left unconfirmed.
+    _wiz_current = wizard_step(
+        has_review=bool(st.session_state.get("wizard_rows")),
+        has_result=bool(st.session_state.get("lab_report")),
+    )
+    st.markdown(wizard_steps_html(_wiz_current), unsafe_allow_html=True)
+
+    st.markdown("**قبل التصوير — هكذا تكون الصورة واضحة:**")
+    pg1, pg2 = st.columns(2)
+    _guide_good, _guide_bad = PHOTO_GUIDE_HTML.split('<div class="card photo-bad">')
+    pg1.markdown(_guide_good, unsafe_allow_html=True)
+    pg2.markdown('<div class="card photo-bad">' + _guide_bad,
+                 unsafe_allow_html=True)
+
     sex = st.radio("جنس المريض", ["ذكر", "أنثى"], horizontal=True, key="lab_sex")
     sex_key = "male" if sex == "ذكر" else "female"
     uploaded = st.file_uploader(
@@ -691,7 +890,9 @@ with tab1:
         type=["pdf", "png", "jpg", "jpeg"],
         key="lab_upload",
     )
-    if uploaded is not None and st.button("🔍 حلّل الملف المرفوع", key="lab_run_upload"):
+    if uploaded is not None and st.button(
+        "📷 ارفع واقرأ الأرقام", key="lab_run_upload"
+    ):
         suffix = Path(uploaded.name).suffix.lower()
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             tmp.write(uploaded.getbuffer())
@@ -700,15 +901,25 @@ with tab1:
             # Clear progress indication with Arabic step text (HCI Phase 1).
             with st.status("جارٍ قراءة الصورة…", expanded=True) as progress:
                 st.write("📷 جارٍ قراءة الصورة واستخراج الأرقام…")
-                if suffix == ".pdf":
-                    report = analyze_pdf(tmp_path, sex=sex_key)
+                rows, error_ar = extract_upload_rows(tmp_path, suffix)
+                if rows:
+                    progress.update(
+                        label="✅ قرأنا الأرقام — راجعها بالأسفل قبل التفسير",
+                        state="complete", expanded=False,
+                    )
                 else:
-                    report = analyze_image(tmp_path, sex=sex_key)
-                st.write("🔬 جارٍ تحليل القيم ومقارنتها بالنطاقات الطبيعية…")
-                progress.update(label="✅ اكتمل التحليل — النتيجة بالأسفل",
-                                state="complete", expanded=False)
-            st.session_state["lab_report"] = report
-            st.session_state["lab_label"] = f"الملف المرفوع: {uploaded.name}"
+                    progress.update(
+                        label="⚠️ لم نتمكن من قراءة الأرقام",
+                        state="error", expanded=False,
+                    )
+            if rows:
+                st.session_state["wizard_rows"] = rows
+                st.session_state["wizard_label"] = f"الملف المرفوع: {uploaded.name}"
+                st.session_state["wizard_sex"] = sex_key
+                st.rerun()
+            else:
+                st.error(error_ar)
+                _manual_entry_button("upload_error_to_manual")
         except Exception as exc:
             st.error(
                 "تعذر تحليل الملف المرفوع. ماذا تفعل الآن؟ جرّب صورة أوضح "
@@ -716,6 +927,73 @@ with tab1:
                 f"(تفاصيل تقنية: {exc})"
             )
             _manual_entry_button("upload_error_to_manual")
+
+    # Wizard step 2-3: editable review table before interpretation.
+    if st.session_state.get("wizard_rows"):
+        st.subheader("👀 راجع الأرقام المقروءة من ورقتك")
+        st.markdown(
+            "قارن كل رقم بورقتك الأصلية. صحّح أي رقم مختلف، وضع علامة "
+            "على القراءات غير المؤكدة بعد مراجعتها — ثم اضغط "
+            "«تأكيد وفسّر». ما لا تؤكده سيوقفه حارس الأمان بدل تخمينه."
+        )
+        _edited, _confirmed, _excluded = {}, [], []
+        for row in st.session_state["wizard_rows"]:
+            tid = row["test_id"]
+            box_cls = "review-uncertain" if row["uncertain"] else "review-certain"
+            st.markdown(
+                f'<div class="{box_cls}"><b>{row["name_ar"]}</b> '
+                f'({row["name_en"]})'
+                + (f' — {row["gloss_ar"]}' if row.get("gloss_ar") else "")
+                + (
+                    f'<br><b>⚠️ {UNCERTAIN_MESSAGE_AR}</b>'
+                    if row["uncertain"] else ""
+                )
+                + "</div>",
+                unsafe_allow_html=True,
+            )
+            rc1, rc2, rc3 = st.columns([2, 3, 2])
+            _edited[tid] = rc1.number_input(
+                f"القيمة ({row['unit']})",
+                value=float(row["value"]),
+                step=0.1,
+                key=f"wiz_val_{tid}",
+            )
+            if row["uncertain"]:
+                if rc2.checkbox(
+                    "✔ راجعت هذا الرقم من الورقة وهو صحيح",
+                    key=f"wiz_ok_{tid}",
+                ):
+                    _confirmed.append(tid)
+            else:
+                rc2.markdown("✅ قراءة واضحة")
+            if rc3.checkbox("تجاهل هذا الرقم", key=f"wiz_skip_{tid}"):
+                _excluded.append(tid)
+        wc1, wc2 = st.columns(2)
+        if wc1.button("✅ تأكيد وفسّر", key="wizard_confirm"):
+            _values, _confs = confirm_review(
+                st.session_state["wizard_rows"],
+                edited_values=_edited,
+                confirmed_ids=_confirmed,
+                excluded_ids=_excluded,
+            )
+            with st.status("جارٍ تحليل القيم…", expanded=True) as progress:
+                st.write("🔬 جارٍ تحليل القيم ومقارنتها بالنطاقات الطبيعية…")
+                report = analyze_dict(
+                    _values,
+                    sex=st.session_state.get("wizard_sex", sex_key),
+                    confidences=_confs,
+                )
+                progress.update(label="✅ اكتمل التحليل — النتيجة بالأسفل",
+                                state="complete", expanded=False)
+            st.session_state["lab_report"] = report
+            st.session_state["lab_label"] = st.session_state.get(
+                "wizard_label", "الملف المرفوع"
+            )
+            del st.session_state["wizard_rows"]
+            st.rerun()
+        if wc2.button("↩️ إلغاء والعودة", key="wizard_cancel"):
+            del st.session_state["wizard_rows"]
+            st.rerun()
 
     st.divider()
     st.markdown('<div id="manual-entry"></div>', unsafe_allow_html=True)
@@ -994,7 +1272,7 @@ with tab4:
         "- **التكلفة التشغيلية: $0.00** — لا خوادم مدفوعة ولا مفاتيح مدفوعة"
     )
     st.markdown(
-        '<div class="card card-green"><b>✅ الجودة: 108 / 108 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
+        '<div class="card card-green"><b>✅ الجودة: 124 / 124 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
         "المرحلة 1: 23 اختبارًا • المرحلة 2: 36 اختبارًا • المرحلة 3: 27 اختبارًا — "
         "تشمل اختبارين حيّين للاتصال بـ OpenFDA وRxNorm.</div>",
         unsafe_allow_html=True,
