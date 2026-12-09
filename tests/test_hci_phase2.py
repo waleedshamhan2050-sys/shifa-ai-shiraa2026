@@ -60,12 +60,12 @@ class TestTouchTargetsAndLargeFont(unittest.TestCase):
             self.assertIn(needle, APP_SOURCE)
 
     def test_large_font_toggle_wired(self):
-        self.assertIn("🔎 خط كبير", APP_SOURCE)
+        self.assertIn("وضع كبار السن", APP_SOURCE)
         self.assertIn('key="big_font"', APP_SOURCE)
-        self.assertIn("BIG_FONT_CSS", APP_SOURCE)
+        self.assertIn("SENIOR_CSS", APP_SOURCE)
         # Scaling covers base text, headings, cards, badges, buttons.
-        for needle in ["html { font-size: 130%; }", ".card, .card p",
-                       ".badge {", "min-height: 60px"]:
+        for needle in ["html { font-size: 125%; }", ".card, .card p",
+                       ".badge {", "min-height: 56px"]:
             self.assertIn(needle, APP_SOURCE)
 
 
@@ -138,7 +138,7 @@ class TestReadAloudText(unittest.TestCase):
     def test_read_aloud_widget_uses_browser_speech(self):
         self.assertIn("speechSynthesis", APP_SOURCE)
         self.assertIn("ar-SA", APP_SOURCE)
-        self.assertIn("🔊 استمع إلى الشرح", APP_SOURCE)
+        self.assertIn("🔊 استمع للنتيجة", APP_SOURCE)
         self.assertIn("⏹️ إيقاف القراءة", APP_SOURCE)
         self.assertIn("القراءة الصوتية غير متوفرة في هذا المتصفح", APP_SOURCE)
 

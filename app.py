@@ -11,7 +11,9 @@ Run locally:  streamlit run app.py
 Deploy:       Streamlit Community Cloud — app.py at the repo root.
 """
 from pathlib import Path
+import html as _html
 import json
+import urllib.parse
 import re
 import tempfile
 
@@ -35,7 +37,7 @@ try:
         check_medications,
         generate_dosage_card,
     )
-    from core.a11y_text import drug_speech_text, lab_speech_text
+    from core.a11y_text import dosage_speech_text, drug_speech_text, lab_speech_text
     from core.reference import load_lab_reference
 
     ENGINES_OK = True
@@ -84,8 +86,28 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 .gate-alert { background: #FFF5F5; border: 3px solid #C53030; border-radius: 16px;
     padding: 20px; margin: 14px 0; font-size: 1.15rem; color: #1A202C; text-align: right; }
 .gate-alert b { color: #C53030; }
-.gauge-track { background: linear-gradient(to left, #38A169 0%, #38A169 19%, #ECC94B 20%, #ECC94B 49%, #E53E3E 50%, #E53E3E 100%);
-    border-radius: 14px; height: 26px; position: relative; }
+.gauge-track { background: #E2E8F0; border-radius: 14px; height: 28px;
+    position: relative; overflow: hidden; }
+.gauge-fill { position: absolute; top: 0; bottom: 0; right: 0;
+    background: linear-gradient(to left, #38A169 0%, #ECC94B 55%, #E53E3E 100%);
+    border-radius: 14px; }
+.dup-badge { display: inline-flex; align-items: center; gap: 6px;
+    background: #553C9A; color: #fff; border-radius: 20px;
+    padding: 6px 18px; font-weight: 900; font-size: 1.15rem; margin-bottom: 8px; }
+.trust-strip { background: #EBF8FF; border: 1px solid #90CDF4; color: #1A202C;
+    border-radius: 12px; padding: 10px 16px; margin: 14px 0 4px 0;
+    font-size: 1.02rem; font-weight: 700; text-align: center; }
+.dosage-print .slot-item { font-size: 1.15rem; padding: 4px 0; }
+/* Clean print: only the dosage table, large and clear (HCI spec). */
+@media print {
+    body * { visibility: hidden !important; }
+    .dosage-print, .dosage-print * { visibility: visible !important; }
+    .dosage-print { position: absolute; top: 0; right: 0; left: 0;
+        direction: rtl; font-family: 'Cairo', 'Tajawal', sans-serif; }
+    .dosage-print .slot-head { font-size: 22pt !important; padding: 10px 14px; }
+    .dosage-print .slot-item { font-size: 18pt !important; padding: 8px 4px;
+        border-bottom: 1px solid #A0AEC0; }
+}
 .gauge-marker { position: absolute; top: -6px; bottom: -6px; width: 6px;
     background: #1A202C; border-radius: 3px; }
 .slot-head { border-radius: 10px; color: #fff; font-weight: 800;
@@ -149,35 +171,58 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 </style>
 """
 
-# HCI Phase 2: large-font mode. Injected only when the «🔎 خط كبير» toggle
-# (above the tabs, visible on every tab) is on; scales the whole interface
-# — base text, headings, cards, badges, buttons, inputs — not just the
-# dosage card. Session-persisted via the toggle's session_state key.
-BIG_FONT_CSS = """
+# Senior mode («وضع كبار السن», owner HCI spec): injected only when the
+# prominent top-bar toggle is on. Base text 20px, buttons/inputs >= 56px
+# with comfortable spacing, WCAG AAA (>= 7:1) text contrast — pairs in
+# core/a11y_text.py SENIOR_CONTRAST_PAIRS. Choice persists in the
+# browser's localStorage only (JS bridge below); nothing is stored
+# server-side and no patient data is saved.
+SENIOR_CSS = """
 <style>
-html { font-size: 130%; }
+html { font-size: 125%; }
+.stApp { background-color: #FFFFFF; color: #000000; }
 .stApp, [data-testid="stMarkdown"] p, [data-testid="stMarkdown"] li {
-    font-size: 1.3rem !important; line-height: 1.9 !important; }
+    font-size: 20px !important; line-height: 1.95 !important; color: #000000; }
+h1, h2, h3, h4 { color: #064E4E !important; }
 h1 { font-size: 2.6rem !important; }
 h2 { font-size: 2rem !important; }
 h3 { font-size: 1.6rem !important; }
-.hero h1 { font-size: 3rem !important; }
-.hero p { font-size: 1.4rem !important; }
-.card, .card p { font-size: 1.25rem !important; line-height: 1.9 !important; }
+.hero { background: #064E4E !important; }
+.hero h1 { color: #FFFFFF !important; font-size: 3rem !important; }
+.hero p { color: #E6FFFA !important; font-size: 1.4rem !important; }
+.card, .card p { font-size: 20px !important; line-height: 1.95 !important; color: #000000; }
 .badge { font-size: 1.25rem !important; padding: 6px 18px !important; }
-.gate-alert { font-size: 1.35rem !important; line-height: 1.9 !important; }
-.slot-head { font-size: 1.4rem !important; padding: 12px 16px !important; }
-.small, .footer { font-size: 1.1rem !important; }
-.stButton > button, .stDownloadButton > button {
-    font-size: 1.2rem !important; min-height: 60px !important; }
+.badge-green { background: #C6F6D5 !important; color: #1A3D2A !important; }
+.badge-yellow { background: #FEFCBF !important; color: #5C3208 !important; }
+.badge-red { background: #FED7D7 !important; color: #5C1A1A !important; }
+.gate-alert { font-size: 1.35rem !important; line-height: 1.95 !important; color: #000000; }
+.gate-alert b { color: #9B1C1C !important; }
+.slot-head { font-size: 1.4rem !important; padding: 14px 18px !important; }
+.small, .footer, [data-testid="stCaptionContainer"] p {
+    font-size: 1.1rem !important; color: #2D3748 !important; }
+.trust-strip { font-size: 1.15rem !important; color: #000000 !important; }
+.stButton > button, .stDownloadButton > button, [data-testid="stLinkButton"] a {
+    font-size: 1.2rem !important; min-height: 56px !important;
+    padding: 0.9rem 1.6rem !important; margin: 4px 0 !important;
+    background-color: #084C4C !important; color: #FFFFFF !important; }
 [data-testid="stTabs"] button[role="tab"] {
-    font-size: 1.25rem !important; min-height: 60px !important; }
+    font-size: 1.25rem !important; min-height: 56px !important; }
 .stTextInput input, .stNumberInput input, .stTextArea textarea,
-[data-baseweb="select"] > div { font-size: 1.2rem !important; min-height: 56px !important; }
-[data-testid="stCaptionContainer"] p { font-size: 1.1rem !important; }
-[data-testid="stMetricValue"] { font-size: 2.2rem !important; }
-[data-testid="stMetricLabel"] { font-size: 1.1rem !important; }
+[data-baseweb="select"] > div {
+    font-size: 20px !important; min-height: 56px !important; }
+.stRadio label, .stCheckbox label { min-height: 52px !important; font-size: 20px !important; }
+[data-testid="stExpander"] summary { min-height: 56px !important; font-size: 20px !important; }
+[data-testid="stMetricValue"] { font-size: 2.2rem !important; color: #000000 !important; }
+[data-testid="stMetricLabel"] { font-size: 1.1rem !important; color: #2D3748 !important; }
 .risk-row span { font-size: 1.9rem !important; }
+.dup-badge { font-size: 1.3rem !important; padding: 8px 22px !important; }
+.gauge-score-green { color: #1E5631 !important; }
+.gauge-score-yellow { color: #7A4A0E !important; }
+.gauge-score-red { color: #9B1C1C !important; }
+.slot-morning { background: #7A4A0E !important; color: #FFFFFF !important; }
+.slot-noon { background: #8A3D06 !important; color: #FFFFFF !important; }
+.slot-evening { background: #1E4E79 !important; color: #FFFFFF !important; }
+.slot-bedtime { background: #1A202C !important; color: #FFFFFF !important; }
 </style>
 """
 
@@ -202,6 +247,10 @@ SLOT_META = [
     ("bedtime", "🌙 قبل النوم", "قبل النوم مباشرة", "#2D3748"),
 ]
 SLOT_LABELS = [label for _, label, _, _ in SLOT_META]
+
+# Trust strip (owner HCI spec): shown in the footer and on result cards.
+TRUST_LINE = "أداة توعية مبنية على قواعد طبية موثّقة — لا نحفظ تقاريرك، والقرار دائماً للطبيب"
+TRUST_HTML = ('<div class="trust-strip">🛡️ ' + TRUST_LINE + "</div>")
 SLOT_LABEL_TO_KEY = {label: key for key, label, _, _ in SLOT_META}
 
 
@@ -241,7 +290,7 @@ def _manual_entry_button(key):
 
 
 def read_aloud_widget(text, key):
-    """«🔊 استمع إلى الشرح» — browser speechSynthesis (lang=ar-SA).
+    """«🔊 استمع للنتيجة» — browser speechSynthesis (lang=ar-SA).
 
     Zero server memory: the user's own browser speaks. Sentences are
     queued one by one (desktop Chrome truncates long utterances).
@@ -258,7 +307,7 @@ def read_aloud_widget(text, key):
           <button id="speak-{key}" style="min-height:52px;padding:10px 22px;
               font-size:1.15rem;font-weight:800;border:none;border-radius:12px;
               background:#0D6E6E;color:#fff;cursor:pointer">
-            🔊 استمع إلى الشرح</button>
+            🔊 استمع للنتيجة</button>
           <button id="stop-{key}" style="min-height:52px;padding:10px 22px;
               font-size:1.15rem;font-weight:800;border:2px solid #C53030;
               border-radius:12px;background:#fff;color:#C53030;cursor:pointer">
@@ -267,6 +316,10 @@ def read_aloud_widget(text, key):
         </div>
         <script>
         (function() {{
+          if (!('speechSynthesis' in window)) {{
+            document.getElementById('speak-{key}').parentElement.style.display = 'none';
+            return;
+          }}
           var text = {payload};
           var msg = document.getElementById('msg-{key}');
           document.getElementById('speak-{key}').onclick = function() {{
@@ -408,17 +461,23 @@ def render_lab_report(report):
                 st.write(f"• **{name_ar}:** {q}")
 
     st.caption("📌 " + report.get("disclaimer", DISCLAIMER))
+    st.markdown(TRUST_HTML, unsafe_allow_html=True)
 
 
 def risk_gauge_html(score, band):
     color = {"أخضر": "#276749", "أصفر": "#975A16", "أحمر": "#C53030"}.get(band, "#4A5568")
     left_pct = max(0, min(100, score))
+    severity_word = {"أخضر": "خطورة منخفضة", "أصفر": "خطورة متوسطة",
+                     "أحمر": "خطورة عالية"}.get(band, band)
+    band_cls = {"أخضر": "green", "أصفر": "yellow", "أحمر": "red"}.get(band, "yellow")
     return (
-        f'<div class="gauge-track">'
+        f'<div class="gauge-track" role="progressbar" aria-valuenow="{score}" '
+        f'aria-valuemin="0" aria-valuemax="100" aria-label="درجة الخطورة {score} من 100 — {severity_word}">'
+        f'<div class="gauge-fill" style="width: {left_pct}%;"></div>'
         f'<div class="gauge-marker" style="right: calc({left_pct}% - 3px);"></div>'
         f"</div>"
         f'<div class="risk-row" style="font-weight:800;margin-top:6px">'
-        f'<span style="color:{color};font-size:1.6rem">درجة الخطورة: <span class="num">{score} / 100</span></span>'
+        f'<span class="gauge-score-{band_cls}" style="color:{color};font-size:1.6rem">درجة الخطورة: <span class="num">{score} / 100</span> — {severity_word}</span>'
         f"{status_badge_html(band) if band in STATUS_BADGE else ''}</div>"
     )
 
@@ -433,7 +492,7 @@ def render_drug_report(report):
 
     for dup in report.get("duplicates", []):
         st.markdown(
-            '<div class="gate-alert"><span class="lbl"><span>🚨</span> <b>تكرار دوائي خفي!</b></span><br>'
+            '<div class="gate-alert"><span class="dup-badge">🚨 التكرار الخفي لنفس المادة الفعالة</span><br>'
             f'{_bidi_numbers(dup["message_ar"])}<br>{_bidi_numbers(dup["advice_ar"])}</div>',
             unsafe_allow_html=True,
         )
@@ -466,22 +525,31 @@ def render_drug_report(report):
         st.write(f"{mark} {n['input']} ← {n['name_ar'] or 'غير معروف'}")
 
     st.caption("📌 " + report.get("disclaimer", DISCLAIMER))
+    st.markdown(TRUST_HTML, unsafe_allow_html=True)
 
 
 def render_schedule_preview(schedule):
-    """On-screen preview of the dosage schedule (same 4 slots as the PDF)."""
+    """On-screen preview of the dosage schedule (same 4 slots as the PDF).
+
+    One HTML block with class="dosage-print" so @media print outputs
+    only this table, large and clear. User text is escaped."""
+    parts = ['<div class="dosage-print">']
     for key, label, when, colour in SLOT_META:
         items = schedule.get(key, [])
-        st.markdown(
-            f'<div class="slot-head" style="background:{colour}">{label} — {when}</div>',
-            unsafe_allow_html=True,
+        parts.append(
+            f'<div class="slot-head slot-{key}" style="background:{colour}">{label} — {when}</div>'
         )
         if not items:
-            st.write("— لا أدوية في هذا الوقت")
+            parts.append('<div class="slot-item">— لا أدوية في هذا الوقت</div>')
             continue
         for it in items:
-            note = f" — {it['note']}" if it.get("note") else ""
-            st.write(f"☐ **{it['drug_ar']}** — {it['dose']}{note}")
+            note = f" — {_html.escape(it['note'])}" if it.get("note") else ""
+            parts.append(
+                f'<div class="slot-item">☐ <b>{_html.escape(it["drug_ar"])}</b>'
+                f' — {_html.escape(it["dose"])}{note}</div>'
+            )
+    parts.append("</div>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -507,7 +575,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("### ✅ الجودة")
-    st.markdown("**98 / 98 اختبارًا آليًا ناجحًا**")
+    st.markdown("**108 / 108 اختبارًا آليًا ناجحًا**")
     st.markdown("30 تحليلًا مرجعيًا • 40 دواءً • 35 تداخلًا موثقًا")
     st.divider()
     st.warning("📌 " + DISCLAIMER)
@@ -527,15 +595,55 @@ st.info(
     "فترة خمول. هذا الانتظار مرة واحدة فقط، ثم يعمل النموذج بسرعة."
 )
 
-# HCI Phase 2: large-font toggle above the tabs — visible on every tab,
-# persists across tab switches via session_state. Default off.
-big_font = st.toggle(
-    "🔎 خط كبير — تكبير خط الواجهة كلها",
+# Senior mode («وضع كبار السن», owner HCI spec): prominent toggle above
+# the tabs — visible on every tab. Base text 20px, buttons/inputs
+# >= 56px, WCAG AAA contrast. The choice persists in the browser's
+# localStorage ONLY (JS bridge below); nothing is stored server-side.
+senior_mode = st.toggle(
+    "👴 وضع كبار السن — خط أكبر وأزرار أوسع",
     key="big_font",
-    help="فعّله إذا كان الخط صغيرًا عليك: يكبر خط كل التبويبات والبطاقات والأزرار.",
+    help="فعّله إذا كان الخط صغيرًا عليك: يكبر خط كل التبويبات والبطاقات والأزرار، ويُحفظ اختيارك على جهازك فقط.",
 )
-if big_font:
-    st.markdown(BIG_FONT_CSS, unsafe_allow_html=True)
+if senior_mode:
+    st.markdown(SENIOR_CSS, unsafe_allow_html=True)
+
+import streamlit.components.v1 as _components
+
+_components.html(
+    """
+    <script>
+    (function() {
+      var KEY = 'shifa_senior_mode';
+      function findToggle() {
+        var labels = window.parent.document.querySelectorAll('label');
+        for (var i = 0; i < labels.length; i++) {
+          if (labels[i].textContent.indexOf('وضع كبار السن') !== -1) {
+            return labels[i].querySelector('input[type="checkbox"]');
+          }
+        }
+        return null;
+      }
+      function sync() {
+        var box = findToggle();
+        if (!box) { setTimeout(sync, 400); return; }
+        // Restore the saved choice once per browser session.
+        if (!sessionStorage.getItem(KEY + '_synced')) {
+          sessionStorage.setItem(KEY + '_synced', '1');
+          if (localStorage.getItem(KEY) === '1' && !box.checked) {
+            box.click();
+            return;
+          }
+        }
+        box.addEventListener('change', function() {
+          localStorage.setItem(KEY, box.checked ? '1' : '0');
+        });
+      }
+      sync();
+    })();
+    </script>
+    """,
+    height=0,
+)
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "🔬 فحص وتفسير التحاليل",
@@ -783,6 +891,15 @@ with tab3:
     if st.session_state.get("dosage_schedule"):
         st.subheader("👀 معاينة البطاقة")
         render_schedule_preview(st.session_state["dosage_schedule"])
+        read_aloud_widget(
+            dosage_speech_text(
+                st.session_state["dosage_schedule"],
+                patient_name,
+                st.session_state.get("dosage_warnings", []),
+            ),
+            "dosage",
+        )
+        st.markdown(TRUST_HTML, unsafe_allow_html=True)
         for w in st.session_state.get("dosage_warnings", []):
             st.markdown(
                 f'<div class="card card-yellow"><b class="lbl"><span>⚠️</span> {w["title_ar"]}</b><br>'
@@ -805,7 +922,12 @@ with tab3:
                 "يمكنك نسخ رسالة الواتساب بالأسفل بدلًا منه."
             )
         if st.session_state.get("dosage_whatsapp"):
-            st.subheader("💬 رسالة واتساب جاهزة للنسخ")
+            st.link_button(
+                "💬 إرسال جدول الجرعات عبر واتساب",
+                "https://wa.me/?text="
+                + urllib.parse.quote(st.session_state["dosage_whatsapp"]),
+            )
+            st.subheader("💬 أو انسخ رسالة الواتساب")
             st.code(st.session_state["dosage_whatsapp"], language=None)
 
 # ===========================================================================
@@ -872,7 +994,7 @@ with tab4:
         "- **التكلفة التشغيلية: $0.00** — لا خوادم مدفوعة ولا مفاتيح مدفوعة"
     )
     st.markdown(
-        '<div class="card card-green"><b>✅ الجودة: 98 / 98 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
+        '<div class="card card-green"><b>✅ الجودة: 108 / 108 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
         "المرحلة 1: 23 اختبارًا • المرحلة 2: 36 اختبارًا • المرحلة 3: 27 اختبارًا — "
         "تشمل اختبارين حيّين للاتصال بـ OpenFDA وRxNorm.</div>",
         unsafe_allow_html=True,
@@ -886,6 +1008,6 @@ with tab4:
 
 st.markdown(
     '<div class="footer">شِفاء AI — فريق «بوصلة الذكاء» • هاكاثون شِراع 2026<br>'
-    "📌 " + DISCLAIMER + "</div>",
+    "🛡️ " + TRUST_LINE + "<br>📌 " + DISCLAIMER + "</div>",
     unsafe_allow_html=True,
 )

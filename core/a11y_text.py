@@ -134,3 +134,64 @@ def contrast_ratio(foreground, background):
     if l1 < l2:
         l1, l2 = l2, l1
     return (l1 + 0.05) / (l2 + 0.05)
+
+
+# ---------------------------------------------------------------------------
+# Dosage-card speech text (HCI spec: read-aloud on the dosage table too)
+# ---------------------------------------------------------------------------
+SLOT_WORD_AR = {
+    "morning": "الصباح",
+    "noon": "الظهر",
+    "evening": "المساء",
+    "bedtime": "قبل النوم",
+}
+
+
+def dosage_speech_text(schedule, patient_name="", warnings=None):
+    """Arabic text read aloud for the daily dosage schedule."""
+    parts = ["جدول الجرعات اليومية" + (f" للمريض {patient_name}." if patient_name else ".")]
+    for key, word in SLOT_WORD_AR.items():
+        items = schedule.get(key, [])
+        if not items:
+            parts.append(f"{word}: لا أدوية.")
+            continue
+        for it in items:
+            line = f"{word}: {it['drug_ar']}، {it['dose']}."
+            if it.get("note"):
+                line += f" ملاحظة: {it['note']}."
+            parts.append(line)
+    for w in warnings or []:
+        parts.append("تنبيه: " + w["title_ar"] + ". " + w["detail_ar"])
+    parts.append(
+        "أداة توعية مبنية على قواعد طبية موثّقة — لا نحفظ تقاريرك، "
+        "والقرار دائماً للطبيب."
+    )
+    return " ".join(p.strip() for p in parts if p and p.strip())
+
+
+# ---------------------------------------------------------------------------
+# WCAG AAA contrast — senior mode («وضع كبار السن») overrides in app.py.
+# Every pair must stay >= 7:1.
+# ---------------------------------------------------------------------------
+SENIOR_CONTRAST_PAIRS = [
+    ("senior body text on white", "#000000", "#FFFFFF"),
+    ("senior headings on white", "#064E4E", "#FFFFFF"),
+    ("senior button text", "#FFFFFF", "#084C4C"),
+    ("senior hero subtitle", "#E6FFFA", "#064E4E"),
+    ("senior muted/footer text", "#2D3748", "#FFFFFF"),
+    ("senior card text on green", "#000000", "#F0FFF4"),
+    ("senior card text on yellow", "#000000", "#FFFFF0"),
+    ("senior card text on red", "#000000", "#FFF5F5"),
+    ("senior green badge", "#1A3D2A", "#C6F6D5"),
+    ("senior yellow badge", "#5C3208", "#FEFCBF"),
+    ("senior red badge", "#5C1A1A", "#FED7D7"),
+    ("senior slot morning", "#FFFFFF", "#7A4A0E"),
+    ("senior slot noon", "#FFFFFF", "#8A3D06"),
+    ("senior slot evening", "#FFFFFF", "#1E4E79"),
+    ("senior slot bedtime", "#FFFFFF", "#1A202C"),
+    ("senior gauge green", "#1E5631", "#FFFFFF"),
+    ("senior gauge yellow", "#7A4A0E", "#FFFFFF"),
+    ("senior gauge red", "#9B1C1C", "#FFFFFF"),
+    ("senior gate bold", "#9B1C1C", "#FFF5F5"),
+    ("duplicate badge", "#FFFFFF", "#553C9A"),
+]
