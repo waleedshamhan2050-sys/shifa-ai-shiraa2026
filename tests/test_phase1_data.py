@@ -214,5 +214,24 @@ class TestLocalFallback(unittest.TestCase):
         self.assertIn(("aspirin", "warfarin"), pairs)
 
 
+class TestPlainLanguageGloss(unittest.TestCase):
+    """HCI Phase 1: every lab term carries a simple Arabic gloss."""
+
+    def test_every_test_has_gloss(self):
+        from core.reference import load_lab_reference
+
+        reference = load_lab_reference()
+        self.assertEqual(len(reference), 30)
+        for tid, test in reference.items():
+            self.assertTrue(test.get("gloss_ar"), f"{tid} missing gloss_ar")
+
+    def test_result_carries_gloss(self):
+        from core.lab_analyzer import analyze_dict
+
+        report = analyze_dict({"hemoglobin": 10.2}, sex="male")
+        self.assertEqual(len(report["results"]), 1)
+        self.assertIn("الأكسجين", report["results"][0]["gloss_ar"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

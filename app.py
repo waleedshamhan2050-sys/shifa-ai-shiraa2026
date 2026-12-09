@@ -185,29 +185,58 @@ def _bidi_numbers(text):
     )
 
 
+def _manual_entry_button(key):
+    """In-message path to manual entry (HCI Phase 1: every error has an exit)."""
+    if st.button("✍️ أدخل القيم يدويًا بدلًا من الصورة", key=key):
+        st.session_state["scroll_to_manual"] = True
+        st.rerun()
+
+
 def render_lab_report(report):
-    """Render a lab_analyzer report: banner + gate + flagged + test cards."""
+    """Render a lab_analyzer report: summary first, then gate/flagged/cards."""
     summary = report["summary"]
     overall = summary["overall_status"]
+    counts = summary["counts"]
+    flagged = report.get("flagged", [])
+    n_results = len(report.get("results", []))
+
+    # 1) Compact overall summary FIRST, so the user immediately sees that
+    #    a result appeared and what the headline outcome is.
+    if overall == "NEEDS_VERIFICATION" and n_results == 0:
+        headline = "⚠️ لم نتمكن من قراءة الصورة بوضوح كافٍ"
+        card_cls = "card-yellow"
+    elif overall == "NEEDS_VERIFICATION":
+        headline = "✅ ظهرت النتيجة — مع قراءات تحتاج تأكيدًا"
+        card_cls = "card-yellow"
+    else:
+        headline = f"✅ ظهرت النتيجة — الحالة العامة: {overall}"
+        card_cls = STATUS_CARD[overall]
+    st.markdown(
+        f'<div class="card {card_cls}">'
+        f'<h3 style="margin:0">{headline}</h3>'
+        f'<p style="font-size:1.1rem;margin:6px 0 0">'
+        f'🟢 طبيعي: <b>{counts.get("أخضر", 0)}</b> &nbsp;|&nbsp; '
+        f'🟡 يحتاج متابعة: <b>{counts.get("أصفر", 0)}</b> &nbsp;|&nbsp; '
+        f'🔴 حرج: <b>{counts.get("أحمر", 0)}</b>'
+        + (f' &nbsp;|&nbsp; ⚠️ يحتاج تأكيدًا: <b>{len(flagged)}</b>' if flagged else "")
+        + f'</p><p style="margin:6px 0 0">{_bidi_numbers(summary["text_ar"])}</p></div>',
+        unsafe_allow_html=True,
+    )
+
+    # 2) Safety-gate stop: what happened + why + what to do now, with an
+    #    in-message path to manual entry. The gate itself never moves.
     if overall == "NEEDS_VERIFICATION":
         st.markdown(
             '<div class="gate-alert"><span class="lbl"><span>⚠️</span> '
-            '<b>حارس الأمان أوقف التفسير</b></span><br>'
-            f'{_bidi_numbers(summary["text_ar"])}</div>',
+            '<b>حارس الأمان أوقف تفسير القراءات غير الواضحة</b></span><br>'
+            '<b>ماذا حدث؟</b> بعض الأرقام في الصورة لم تُقرأ بثقة كافية.<br>'
+            '<b>لماذا؟</b> لأن التخمين في الطب خطر، فالتطبيق يقول «يحتاج تأكيدًا» '
+            'بدل أن يعطي حكمًا قد يكون خاطئًا.<br>'
+            '<b>ماذا تفعل الآن؟</b> صوّر الورقة من جديد بإضاءة جيدة وبشكل مستقيم، '
+            'أو أدخل القيم بنفسك من ورقتك — وستظهر النتيجة فورًا:</div>',
             unsafe_allow_html=True,
         )
-    else:
-        st.markdown(
-            f'<div class="card {STATUS_CARD[overall]}">'
-            f'<h3 style="margin:0">الحالة العامة: {status_badge_html(overall)}</h3>'
-            f'<p style="font-size:1.1rem">{_bidi_numbers(summary["text_ar"])}</p></div>',
-            unsafe_allow_html=True,
-        )
-    counts = summary["counts"]
-    c1, c2, c3 = st.columns(3)
-    c1.metric("🟢 طبيعي", counts.get("أخضر", 0))
-    c2.metric("🟡 يحتاج متابعة", counts.get("أصفر", 0))
-    c3.metric("🔴 حرج", counts.get("أحمر", 0))
+        _manual_entry_button("gate_to_manual")
 
     for alert in summary.get("alerts", []):
         sev = alert.get("severity", "أصفر")
@@ -219,24 +248,33 @@ def render_lab_report(report):
         )
 
     for item in report.get("flagged", []):
+        gloss = item.get("gloss_ar") or ""
         st.markdown(
             '<div class="gate-alert"><span class="lbl"><span>⚠️</span> <b>قراءة تحتاج تأكيدًا: '
             f'{item["name_ar"]}</b></span> — القيمة <span class="num">{item["value"]:g} {item["unit"]}</span><br>'
-            f'{_bidi_numbers(item["message_ar"])}'
+            + (f'<span style="color:#4A5568">{item["name_ar"]} = {gloss}</span><br>' if gloss else "")
+            + f'{_bidi_numbers(item["message_ar"])}'
             + (f'<br>القيمة الصحيحة قد تكون: <b>{item["suggested_value"]:g}</b>'
                if item.get("suggested_value") else "")
+            + '<br><b>ماذا تفعل الآن؟</b> قارن الرقم بورقتك الأصلية، '
+              'وإن اختلف أدخله يدويًا من قسم «أدخل القيم يدويًا» بالأعلى.'
             + "</div>",
             unsafe_allow_html=True,
         )
 
     for r in report.get("results", []):
         cls = STATUS_CARD.get(r["status"], "card-neutral")
+        gloss_html = (
+            f'<p style="color:#4A5568;margin:2px 0 6px">{r["name_ar"]} = {r["gloss_ar"]}</p>'
+            if r.get("gloss_ar") else ""
+        )
         st.markdown(
             f'<div class="card {cls}">'
             f'<div class="result-head">'
             f'<b style="font-size:1.15rem">{STATUS_EMOJI.get(r["status"], "")} {r["name_ar"]}</b>'
             f'{status_badge_html(r["status"])}</div>'
-            f'<p><b>القيمة:</b> <span class="num">{r["value"]:g} {r["unit"]}</span> | '
+            + gloss_html
+            + f'<p><b>القيمة:</b> <span class="num">{r["value"]:g} {r["unit"]}</span> | '
             f'<b>النطاق الطبيعي:</b> <span class="num">{r["normal_range"]["low"]:g} – {r["normal_range"]["high"]:g} {r["unit"]}</span></p>'
             f'<p>{_bidi_numbers(r["explanation_ar"])}</p>'
             f'<p><b class="lbl"><span>💡</span> التوصية:</b> {_bidi_numbers(r["recommendation_ar"])}</p>'
@@ -424,17 +462,37 @@ with tab1:
             tmp.write(uploaded.getbuffer())
             tmp_path = tmp.name
         try:
-            if suffix == ".pdf":
-                report = analyze_pdf(tmp_path, sex=sex_key)
-            else:
-                report = analyze_image(tmp_path, sex=sex_key)
+            # Clear progress indication with Arabic step text (HCI Phase 1).
+            with st.status("جارٍ قراءة الصورة…", expanded=True) as progress:
+                st.write("📷 جارٍ قراءة الصورة واستخراج الأرقام…")
+                if suffix == ".pdf":
+                    report = analyze_pdf(tmp_path, sex=sex_key)
+                else:
+                    report = analyze_image(tmp_path, sex=sex_key)
+                st.write("🔬 جارٍ تحليل القيم ومقارنتها بالنطاقات الطبيعية…")
+                progress.update(label="✅ اكتمل التحليل — النتيجة بالأسفل",
+                                state="complete", expanded=False)
             st.session_state["lab_report"] = report
             st.session_state["lab_label"] = f"الملف المرفوع: {uploaded.name}"
         except Exception as exc:
-            st.error(f"تعذر تحليل الملف: {exc}")
+            st.error(
+                "تعذر تحليل الملف المرفوع. ماذا تفعل الآن؟ جرّب صورة أوضح "
+                "بإضاءة جيدة، أو أدخل القيم يدويًا من القسم التالي مباشرة. "
+                f"(تفاصيل تقنية: {exc})"
+            )
+            _manual_entry_button("upload_error_to_manual")
 
     st.divider()
+    st.markdown('<div id="manual-entry"></div>', unsafe_allow_html=True)
     st.subheader("✍️ أو أدخل القيم يدويًا")
+    if st.session_state.pop("scroll_to_manual", False):
+        import streamlit.components.v1 as components
+
+        components.html(
+            "<script>window.parent.document.getElementById('manual-entry')"
+            ".scrollIntoView({behavior:'smooth', block:'start'});</script>",
+            height=0,
+        )
     reference = load_lab_reference()
     test_options = {f"{t['name_ar']} ({t['name_en']})": tid for tid, t in reference.items()}
     mc1, mc2, mc3 = st.columns([3, 2, 2])
