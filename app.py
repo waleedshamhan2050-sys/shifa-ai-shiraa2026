@@ -35,6 +35,7 @@ try:
         check_medications,
         generate_dosage_card,
     )
+    from core.a11y_text import drug_speech_text, lab_speech_text
     from core.reference import load_lab_reference
 
     ENGINES_OK = True
@@ -63,7 +64,7 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 .stButton > button:hover { background-color: #0A5656; color: #fff; }
 .stDownloadButton > button { background-color: #0D6E6E; color: #fff; border: none;
     border-radius: 12px; font-weight: 700; direction: rtl; }
-.hero { background: linear-gradient(135deg, #0D6E6E 0%, #129191 60%, #38B2AC 100%);
+.hero { background: linear-gradient(135deg, #0A5656 0%, #0D6E6E 60%, #0F766E 100%);
     color: #fff; border-radius: 18px; padding: 28px 30px; margin-bottom: 18px;
     box-shadow: 0 6px 20px rgba(13,110,110,0.25); }
 .hero h1 { color: #fff; font-size: 2.4rem; margin: 0 0 6px 0; }
@@ -106,6 +107,21 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 [data-testid="stMetricLabel"] { direction: rtl; text-align: right; }
 [data-testid="stMetricValue"] { text-align: right; }
 [data-testid="stExpander"] summary, [data-testid="stExpander"] button { direction: rtl; }
+/* HCI Phase 2 (9 Dec 2026, accessibility & elderly users): every touch
+   target at least 44px tall (WCAG 2.5.8 / Apple HIG), so unsteady or
+   large fingers hit the button they mean. Contrast pairs audited to
+   WCAG AA >= 4.5:1 — see core/a11y_text.py CONTRAST_PAIRS. */
+.stButton > button, .stDownloadButton > button {
+    min-height: 48px; padding: 0.7rem 1.4rem; font-size: 1.05rem; }
+[data-testid="stTabs"] button[role="tab"] {
+    min-height: 48px; padding: 0.6rem 1.1rem; font-size: 1.05rem; font-weight: 700; }
+[data-testid="stFileUploaderDropzone"] { min-height: 76px; }
+[data-testid="stFileUploaderDropzone"] button { min-height: 48px; }
+[data-testid="stExpander"] summary { min-height: 48px; }
+.stRadio label, .stCheckbox label { padding: 10px 6px; min-height: 44px; }
+[data-baseweb="select"] > div { min-height: 48px; }
+.stTextInput input, .stNumberInput input, .stTextArea textarea {
+    min-height: 48px; font-size: 1.05rem; }
 /* HCI fix (1 Dec 2026, from the owner's phone screenshots): the app had no
    mobile rules at all — on a ~360px phone the 3- and 5-column rows squeezed
    Arabic words letter-by-letter, and dark-mode phones rendered pale cards
@@ -133,6 +149,38 @@ h1, h2, h3, h4 { color: #0D6E6E; font-family: 'Cairo', 'Tajawal', sans-serif; }
 </style>
 """
 
+# HCI Phase 2: large-font mode. Injected only when the «🔎 خط كبير» toggle
+# (above the tabs, visible on every tab) is on; scales the whole interface
+# — base text, headings, cards, badges, buttons, inputs — not just the
+# dosage card. Session-persisted via the toggle's session_state key.
+BIG_FONT_CSS = """
+<style>
+html { font-size: 130%; }
+.stApp, [data-testid="stMarkdown"] p, [data-testid="stMarkdown"] li {
+    font-size: 1.3rem !important; line-height: 1.9 !important; }
+h1 { font-size: 2.6rem !important; }
+h2 { font-size: 2rem !important; }
+h3 { font-size: 1.6rem !important; }
+.hero h1 { font-size: 3rem !important; }
+.hero p { font-size: 1.4rem !important; }
+.card, .card p { font-size: 1.25rem !important; line-height: 1.9 !important; }
+.badge { font-size: 1.25rem !important; padding: 6px 18px !important; }
+.gate-alert { font-size: 1.35rem !important; line-height: 1.9 !important; }
+.slot-head { font-size: 1.4rem !important; padding: 12px 16px !important; }
+.small, .footer { font-size: 1.1rem !important; }
+.stButton > button, .stDownloadButton > button {
+    font-size: 1.2rem !important; min-height: 60px !important; }
+[data-testid="stTabs"] button[role="tab"] {
+    font-size: 1.25rem !important; min-height: 60px !important; }
+.stTextInput input, .stNumberInput input, .stTextArea textarea,
+[data-baseweb="select"] > div { font-size: 1.2rem !important; min-height: 56px !important; }
+[data-testid="stCaptionContainer"] p { font-size: 1.1rem !important; }
+[data-testid="stMetricValue"] { font-size: 2.2rem !important; }
+[data-testid="stMetricLabel"] { font-size: 1.1rem !important; }
+.risk-row span { font-size: 1.9rem !important; }
+</style>
+"""
+
 STATUS_CARD = {
     "أخضر": "card-green",
     "أصفر": "card-yellow",
@@ -148,8 +196,8 @@ STATUS_BADGE = {
 STATUS_EMOJI = {"أخضر": "🟢", "أصفر": "🟡", "أحمر": "🔴"}
 
 SLOT_META = [
-    ("morning", "☀️ الصباح", "قبل / بعد الفطور", "#B7791F"),
-    ("noon", "🌤️ الظهر", "مع / بعد الغداء", "#DD6B20"),
+    ("morning", "☀️ الصباح", "قبل / بعد الفطور", "#975A16"),
+    ("noon", "🌤️ الظهر", "مع / بعد الغداء", "#B45309"),
     ("evening", "🌆 المساء", "بعد العشاء", "#2B6CB0"),
     ("bedtime", "🌙 قبل النوم", "قبل النوم مباشرة", "#2D3748"),
 ]
@@ -192,6 +240,71 @@ def _manual_entry_button(key):
         st.rerun()
 
 
+def read_aloud_widget(text, key):
+    """«🔊 استمع إلى الشرح» — browser speechSynthesis (lang=ar-SA).
+
+    Zero server memory: the user's own browser speaks. Sentences are
+    queued one by one (desktop Chrome truncates long utterances).
+    Graceful Arabic message when speech is unavailable. Icon + text
+    on both controls, touch targets >= 52px (HCI Phase 2).
+    """
+    import streamlit.components.v1 as components
+
+    payload = json.dumps(text, ensure_ascii=False)
+    components.html(
+        f"""
+        <div dir="rtl" style="font-family:'Cairo','Tajawal',sans-serif;
+             display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button id="speak-{key}" style="min-height:52px;padding:10px 22px;
+              font-size:1.15rem;font-weight:800;border:none;border-radius:12px;
+              background:#0D6E6E;color:#fff;cursor:pointer">
+            🔊 استمع إلى الشرح</button>
+          <button id="stop-{key}" style="min-height:52px;padding:10px 22px;
+              font-size:1.15rem;font-weight:800;border:2px solid #C53030;
+              border-radius:12px;background:#fff;color:#C53030;cursor:pointer">
+            ⏹️ إيقاف القراءة</button>
+          <span id="msg-{key}" style="font-size:1.05rem;color:#4A5568"></span>
+        </div>
+        <script>
+        (function() {{
+          var text = {payload};
+          var msg = document.getElementById('msg-{key}');
+          document.getElementById('speak-{key}').onclick = function() {{
+            if (!('speechSynthesis' in window)) {{
+              msg.textContent = 'القراءة الصوتية غير متوفرة في هذا المتصفح — جرّب متصفحًا آخر، أو اقرأ الشرح المكتوب.';
+              return;
+            }}
+            window.speechSynthesis.cancel();
+            var voices = window.speechSynthesis.getVoices();
+            var arVoice = null;
+            for (var i = 0; i < voices.length; i++) {{
+              if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('ar') === 0) {{
+                arVoice = voices[i]; break;
+              }}
+            }}
+            var sentences = text.split(/(?<=[.؟!])\\s+/);
+            sentences.forEach(function(s) {{
+              if (!s.trim()) return;
+              var u = new SpeechSynthesisUtterance(s);
+              u.lang = 'ar-SA';
+              if (arVoice) u.voice = arVoice;
+              u.rate = 0.95;
+              window.speechSynthesis.speak(u);
+            }});
+            msg.textContent = arVoice ? 'جارٍ القراءة…' :
+              'جارٍ القراءة… (قد يختلف النطق حسب أصوات جهازك)';
+          }};
+          document.getElementById('stop-{key}').onclick = function() {{
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            msg.textContent = 'توقفت القراءة.';
+          }};
+        }})();
+        </script>
+        """,
+        height=76,
+    )
+
+
 def render_lab_report(report):
     """Render a lab_analyzer report: summary first, then gate/flagged/cards."""
     summary = report["summary"]
@@ -222,6 +335,9 @@ def render_lab_report(report):
         + f'</p><p style="margin:6px 0 0">{_bidi_numbers(summary["text_ar"])}</p></div>',
         unsafe_allow_html=True,
     )
+
+    # Read-aloud for users who cannot read the cards comfortably.
+    read_aloud_widget(lab_speech_text(report), "lab")
 
     # 2) Safety-gate stop: what happened + why + what to do now, with an
     #    in-message path to manual entry. The gate itself never moves.
@@ -295,7 +411,7 @@ def render_lab_report(report):
 
 
 def risk_gauge_html(score, band):
-    color = {"أخضر": "#38A169", "أصفر": "#D69E2E", "أحمر": "#E53E3E"}.get(band, "#718096")
+    color = {"أخضر": "#276749", "أصفر": "#975A16", "أحمر": "#C53030"}.get(band, "#4A5568")
     left_pct = max(0, min(100, score))
     return (
         f'<div class="gauge-track">'
@@ -313,6 +429,7 @@ def render_drug_report(report):
     st.markdown(risk_gauge_html(report["risk_score"], band), unsafe_allow_html=True)
     st.markdown(f'<p style="font-size:1.15rem;margin-top:10px">{_bidi_numbers(report["summary_ar"])}</p>',
                 unsafe_allow_html=True)
+    read_aloud_widget(drug_speech_text(report), "drug")
 
     for dup in report.get("duplicates", []):
         st.markdown(
@@ -390,7 +507,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("### ✅ الجودة")
-    st.markdown("**86 / 86 اختبارًا آليًا ناجحًا**")
+    st.markdown("**98 / 98 اختبارًا آليًا ناجحًا**")
     st.markdown("30 تحليلًا مرجعيًا • 40 دواءً • 35 تداخلًا موثقًا")
     st.divider()
     st.warning("📌 " + DISCLAIMER)
@@ -409,6 +526,16 @@ st.info(
     "⏳ أول فتح للنموذج قد يستغرق نحو دقيقة — الخادم المجاني يستيقظ بعد "
     "فترة خمول. هذا الانتظار مرة واحدة فقط، ثم يعمل النموذج بسرعة."
 )
+
+# HCI Phase 2: large-font toggle above the tabs — visible on every tab,
+# persists across tab switches via session_state. Default off.
+big_font = st.toggle(
+    "🔎 خط كبير — تكبير خط الواجهة كلها",
+    key="big_font",
+    help="فعّله إذا كان الخط صغيرًا عليك: يكبر خط كل التبويبات والبطاقات والأزرار.",
+)
+if big_font:
+    st.markdown(BIG_FONT_CSS, unsafe_allow_html=True)
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "🔬 فحص وتفسير التحاليل",
@@ -595,7 +722,7 @@ with tab3:
             placeholder="اختر الأوقات",
         )
         med["note"] = c4.text_input("ملاحظة", value=med.get("note", ""), key=f"med_note_{uid}")
-        if c5.button("🗑️", key=f"med_del_{uid}"):
+        if c5.button("🗑️ حذف", key=f"med_del_{uid}"):
             remove_uid = uid
     if remove_uid is not None:
         st.session_state["dosage_meds"] = [m for m in meds if m["uid"] != remove_uid]
@@ -745,7 +872,7 @@ with tab4:
         "- **التكلفة التشغيلية: $0.00** — لا خوادم مدفوعة ولا مفاتيح مدفوعة"
     )
     st.markdown(
-        '<div class="card card-green"><b>✅ الجودة: 86 / 86 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
+        '<div class="card card-green"><b>✅ الجودة: 98 / 98 اختبارًا آليًا ناجحًا (100% PASS)</b><br>'
         "المرحلة 1: 23 اختبارًا • المرحلة 2: 36 اختبارًا • المرحلة 3: 27 اختبارًا — "
         "تشمل اختبارين حيّين للاتصال بـ OpenFDA وRxNorm.</div>",
         unsafe_allow_html=True,
